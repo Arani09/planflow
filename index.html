@@ -3,835 +3,2467 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PlanFlow — Управление задачами и проектами</title>
+  <title>PlanFlow — Веб-сервис управления задачами и проектами</title>
   <style>
     :root {
-      --bg: #f4f6fb;
-      --surface: #ffffff;
-      --surface-2: #eef2f8;
-      --text: #161b26;
-      --muted: #5c667a;
-      --border: #dce2ee;
-      --accent: #3b6ef6;
-      --accent-hover: #2957d8;
-      --danger: #dc2626;
-      --ok: #16a34a;
-      --warn: #d97706;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg-app: #f4f6f9;
+      --sidebar-bg: #ffffff;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --error-color: #dc2626;
+      --success-color: #16a34a;
     }
 
-    body.dark {
-      --bg: #0f141f;
-      --surface: #171f2e;
-      --surface-2: #202b3f;
-      --text: #eef2ff;
-      --muted: #9aa6be;
-      --border: #2a3750;
-      --accent: #5b86ff;
-      --accent-hover: #4472f5;
+    body.dark-theme {
+      --bg-app: #0f172a;
+      --sidebar-bg: #1e293b;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
     }
 
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
     }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .top-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+      z-index: 4000;
+      display: none;
+    }
+
+    .top-toast.show {
+      display: block;
+    }
+
+    .auth-screen {
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-backdrop {
+      position: fixed;
+      inset: 0;
+      background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIrlB3kIGbu6Pb6UHkpA5DqJc5hpoft6iN9bH4oXHF6A&s=10');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0.16;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body.dark-theme .bg-backdrop {
+      opacity: 0.12;
+    }
+
+    .auth-top-bar {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    .auth-top-bar.single-right {
+      justify-content: flex-end;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      padding: 6px 10px;
+      border-radius: 12px;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--bg-app);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+
+    .lang-switch button {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .lang-switch button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .theme-btn {
+      background: var(--bg-app);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .back-link {
+      text-decoration: none;
+      color: var(--text-main);
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .back-link:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .welcome-box {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 52px 32px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
+      position: relative;
+      z-index: 1;
+      margin: auto 0;
+    }
+
+    .greeting-title {
+      margin: 0 0 14px;
+      font-size: 42px;
+      line-height: 1.15;
+      font-weight: 800;
+    }
+
+    .project-subtitle {
+      margin: 0 0 34px;
+      font-size: 19px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .actions-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-welcome {
+      text-decoration: none;
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: 0.2s;
+    }
+
+    .btn-welcome-login {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-welcome-login:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-welcome-reg {
+      background: var(--bg-app);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+      position: relative;
+      z-index: 1;
+      margin: auto 0;
+    }
+
+    .auth-card h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      text-align: center;
+    }
+
+    .auth-card .sub {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="date"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      outline: none;
+      background: var(--card-bg);
+      color: var(--text-main);
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .phone-group {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--card-bg);
+      overflow: hidden;
+    }
+
+    .phone-prefix {
+      background: #e2e8f0;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      border-right: 1px solid var(--border-color);
+    }
+
+    body.dark-theme .phone-prefix {
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    .phone-group input {
+      border: none;
+      border-radius: 0;
+    }
+
+    .btn-toggle-pass {
+      padding: 8px 12px;
+      background: #64748b;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .error-box {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .strength-meter {
+      height: 6px;
+      width: 100%;
+      background: #e2e8f0;
+      border-radius: 3px;
+      margin: 8px 0;
+      overflow: hidden;
+    }
+
+    .strength-bar {
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s, background-color 0.3s;
+    }
+
+    .strength-text {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .requirements {
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .req-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+      font-weight: 500;
+    }
+
+    .req-item.invalid {
+      color: var(--error-color);
+    }
+
+    .req-item.valid {
+      color: var(--success-color);
+    }
+
+    .rules-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 14px 0;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 11px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .submit-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .submit-btn:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .auth-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-color);
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
     }
 
     .sidebar {
       width: 240px;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      padding: 20px 14px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
+      padding: 24px 16px;
+      position: fixed;
+      height: 100vh;
+      z-index: 100;
+    }
+
+    .sidebar-logo {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 25px;
+      display: flex;
+      align-items: center;
       gap: 10px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
     }
 
-    .brand {
-      font-size: 20px;
-      font-weight: 700;
-      padding: 6px 10px 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 6px;
-      color: var(--accent);
+    .sidebar-menu {
+      list-style: none;
+      padding: 0;
+      margin: 0;
     }
 
-    .nav-btn {
+    .sidebar-menu li {
+      margin-bottom: 4px;
+    }
+
+    .sidebar-menu button {
       width: 100%;
-      text-align: left;
-      background: transparent;
-      color: var(--text);
       border: none;
-      padding: 10px 12px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 500;
-      transition: background 0.15s;
-    }
-
-    .nav-btn:hover {
-      background: var(--surface-2);
-    }
-
-    .nav-btn.active {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
+      background: transparent;
       display: flex;
       align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.2s;
+    }
+
+    .sidebar-menu button:hover,
+    .sidebar-menu button.active {
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    body.dark-theme .sidebar-menu button:hover,
+    body.dark-theme .sidebar-menu button.active {
+      background: #334155;
+      color: #60a5fa;
+    }
+
+    .main-content {
+      margin-left: 240px;
+      flex: 1;
+      padding: 30px 40px;
+      max-width: calc(100% - 240px);
+    }
+
+    .header-bar {
+      display: flex;
       justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      background: var(--card-bg);
+      padding: 16px 24px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
       gap: 12px;
       flex-wrap: wrap;
     }
 
-    .topbar-title {
-      font-size: 18px;
-      font-weight: 600;
+    .header-bar h1 {
+      margin: 0;
+      font-size: 20px;
     }
 
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    select, input, textarea, button {
-      font-family: inherit;
-    }
-
-    select, input[type="text"], input[type="datetime-local"], textarea {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 14px;
-    }
-
-    .btn {
-      background: var(--accent);
+    .btn-primary {
+      padding: 10px 18px;
+      background: var(--primary);
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 14px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-export-green {
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .btn-export-green:hover {
+      background: #15803d;
+    }
+
+    .controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      padding: 6px 14px;
+      background: var(--card-bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 13px;
       font-weight: 500;
       cursor: pointer;
     }
 
-    .btn:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-ghost {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    .btn-danger {
-      background: var(--danger);
+    .filter-pill.active {
+      background: var(--primary);
       color: #fff;
+      border-color: var(--primary);
     }
 
-    .content {
-      padding: 24px;
-      max-width: 1100px;
-      width: 100%;
-    }
-
-    .toolbar {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-      align-items: center;
-    }
-
-    .filter-btn {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 7px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 13px;
-    }
-
-    .filter-btn.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-
-    .grid {
+    .tasks-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 16px;
+      gap: 15px;
     }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+    .task-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
       border-radius: 12px;
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-
-    .card-top {
-      display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
+      cursor: pointer;
+      transition: 0.2s;
     }
 
-    .task-title {
-      font-size: 16px;
-      font-weight: 600;
+    .task-card:hover {
+      transform: translateY(-2px);
     }
 
-    .task-title.done {
-      text-decoration: line-through;
-      color: var(--muted);
+    .task-card.completed {
+      opacity: 0.78;
+      background: rgba(16, 185, 129, 0.05);
+      border-left: 4px solid #10b981;
     }
 
-    .meta {
-      font-size: 12px;
-      color: var(--muted);
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+    .task-card.is-overdue {
+      border-left: 4px solid #ef4444;
+      background: rgba(239, 68, 68, 0.05);
+      opacity: 0.88;
     }
 
     .badge {
+      display: inline-block;
       padding: 2px 8px;
-      border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
-      background: var(--surface-2);
+      background: var(--bg-app);
+      color: var(--text-muted);
+      border-radius: 6px;
     }
 
-    .prio-high { color: var(--danger); }
-    .prio-medium { color: var(--warn); }
-    .prio-low { color: var(--ok); }
+    .prio-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+    }
 
-    .card-actions {
+    .prio-high {
+      background: rgba(239, 68, 68, 0.14);
+      color: #dc2626;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .prio-medium {
+      background: rgba(245, 158, 11, 0.16);
+      color: #d97706;
+      border: 1px solid rgba(245, 158, 11, 0.38);
+    }
+
+    .prio-low {
+      background: rgba(16, 185, 129, 0.15);
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .emoji-actions {
       display: flex;
-      gap: 8px;
-      margin-top: auto;
-      padding-top: 8px;
+      gap: 6px;
+      align-items: center;
       flex-wrap: wrap;
+      margin-top: 12px;
+      border-top: 1px solid var(--border-color);
+      padding-top: 10px;
     }
 
-    .card-actions button {
+    .emoji-btn {
+      background: var(--bg-app);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
       padding: 6px 10px;
+      cursor: pointer;
       font-size: 12px;
-      border-radius: 7px;
+      font-weight: 600;
+      color: var(--text-main);
     }
 
-    .modal-backdrop {
+    .emoji-btn.disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-done {
+      background: rgba(16, 185, 129, 0.14);
+      color: #047857;
+      border-color: rgba(16, 185, 129, 0.42);
+    }
+
+    .btn-reopen {
+      background: rgba(14, 165, 233, 0.14);
+      color: #0369a1;
+      border-color: rgba(14, 165, 233, 0.42);
+    }
+
+    .btn-edit {
+      background: rgba(245, 158, 11, 0.15);
+      color: #b45309;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-delete {
+      background: rgba(239, 68, 68, 0.14);
+      color: #b91c1c;
+      border-color: rgba(239, 68, 68, 0.42);
+    }
+
+    .fab-btn {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: var(--primary);
+      color: #fff;
+      height: 48px;
+      padding: 0 22px;
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      cursor: pointer;
+      border: none;
+      z-index: 1000;
+    }
+
+    .modal-overlay {
+      display: none;
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.5);
-      display: none;
-      align-items: center;
+      z-index: 2500;
       justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      width: 100%;
-      max-width: 440px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .modal label {
-      font-size: 13px;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 6px;
-    }
-
-    .settings-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      max-width: 520px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .settings-row {
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      padding: 16px;
     }
 
-    @media (max-width: 720px) {
-      body {
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--card-bg);
+      padding: 25px;
+      border-radius: 12px;
+      width: 500px;
+      max-width: 100%;
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-open-project {
+      background: #2563eb;
+      color: #ffffff;
+      border: 1px solid #1d4ed8;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .cal-cell {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      min-height: 90px;
+      padding: 6px;
+      font-size: 12px;
+    }
+
+    .cal-day-header {
+      font-weight: 700;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .cal-task-tag {
+      background: #eff6ff;
+      color: #2563eb;
+      font-size: 10px;
+      padding: 3px 5px;
+      border-radius: 4px;
+      margin-top: 3px;
+      display: block;
+      cursor: pointer;
+    }
+
+    body.dark-theme .cal-task-tag {
+      background: rgba(37, 99, 235, 0.25);
+      color: #93c5fd;
+    }
+
+    .admin-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin: 16px 0 22px;
+    }
+
+    .admin-stat-card,
+    .admin-section {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+
+    table.admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    table.admin-table th,
+    table.admin-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      text-align: left;
+    }
+
+    .welcome-return-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--bg-app);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 820px) {
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+      }
+      .app-shell {
         flex-direction: column;
       }
-      .sidebar {
-        width: 100%;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-        flex-direction: row;
-        align-items: center;
-        overflow-x: auto;
-      }
-      .brand {
-        border-bottom: none;
-        margin-bottom: 0;
-        padding: 6px 10px;
-      }
-      .nav-btn {
-        width: auto;
-        white-space: nowrap;
+      .main-content {
+        margin-left: 0;
+        max-width: 100%;
+        padding: 18px;
       }
     }
   </style>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand">PlanFlow</div>
-    <button class="nav-btn active" data-page="tasks" id="navTasks">Задачи</button>
-    <button class="nav-btn" data-page="projects" id="navProjects">Проекты</button>
-    <button class="nav-btn" data-page="settings" id="navSettings">Настройки</button>
-  </aside>
+  <div class="top-toast" id="toastBox"></div>
 
-  <div class="main">
-    <header class="topbar">
-      <div class="topbar-title" id="pageTitle">Задачи</div>
-      <div class="topbar-actions">
-        <select id="langSelect" aria-label="Language">
-          <option value="ru">RU</option>
-          <option value="kg">KG</option>
-          <option value="en">EN</option>
-        </select>
-        <button class="btn btn-ghost" id="themeBtn" type="button">Тема</button>
-        <button class="btn" id="openCreateBtn" type="button">+ Создать</button>
+  <div class="auth-screen" id="welcomeScreen">
+    <div class="bg-backdrop"></div>
+    <header class="auth-top-bar single-right">
+      <div class="top-controls">
+        <div class="lang-switch" data-lang-switcher>
+          <button type="button" data-lang="kg">KG</button>
+          <button type="button" data-lang="ru">RU</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <button type="button" class="theme-btn" id="wThemeBtn">🌓</button>
       </div>
     </header>
-
-    <main class="content" id="appContent"></main>
+    <main class="welcome-box">
+      <h1 class="greeting-title" id="wGreeting">Добро пожаловать!</h1>
+      <p class="project-subtitle" id="wSubtitle">Веб-сервис управления задачами и проектами</p>
+      <div class="actions-row">
+        <button type="button" class="btn-welcome btn-welcome-login" id="goLoginBtn">Войти</button>
+        <button type="button" class="btn-welcome btn-welcome-reg" id="goRegisterBtn">Регистрация</button>
+      </div>
+    </main>
+    <div style="height: 24px;"></div>
   </div>
 
-  <div class="modal-backdrop" id="taskModal">
-    <form class="modal" id="taskForm">
-      <h3 id="modalTitle">Новая задача</h3>
-      <label>
-        <span id="lblTitle">Название</span>
-        <input type="text" id="taskTitle" required />
-      </label>
-      <label>
-        <span id="lblDesc">Описание</span>
-        <textarea id="taskDesc" rows="3"></textarea>
-      </label>
-      <label>
-        <span id="lblProject">Проект</span>
-        <select id="taskProject"></select>
-      </label>
-      <label>
-        <span id="lblPriority">Приоритет</span>
-        <select id="taskPriority">
-          <option value="low">Низкий</option>
-          <option value="medium" selected>Средний</option>
-          <option value="high">Высокий</option>
-        </select>
-      </label>
-      <label>
-        <span id="lblDeadline">Срок</span>
-        <input type="datetime-local" id="taskDeadline" />
-      </label>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" id="cancelModalBtn">Отмена</button>
-        <button type="submit" class="btn" id="saveTaskBtn">Сохранить</button>
+  <div class="auth-screen" id="loginScreen" style="display:none;">
+    <div class="bg-backdrop"></div>
+    <div class="auth-top-bar">
+      <button type="button" class="back-link" id="loginBackWelcome">← Вернуться на главную</button>
+      <div class="top-controls">
+        <div class="lang-switch" data-lang-switcher>
+          <button type="button" data-lang="kg">KG</button>
+          <button type="button" data-lang="ru">RU</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <button type="button" class="theme-btn" id="lThemeBtn">🌓</button>
       </div>
-    </form>
+    </div>
+
+    <div class="auth-card">
+      <div id="loginFormBox">
+        <h2 id="lTitle">Вход в аккаунт</h2>
+        <p class="sub" id="lSub">Введите логин и пароль для продолжения</p>
+        <div class="error-box" id="loginErrorBox" style="display:none;"></div>
+        <form id="loginForm">
+          <div class="form-group">
+            <input type="text" id="loginInput" placeholder="Логин" required />
+          </div>
+          <div class="form-group">
+            <div class="input-row">
+              <input type="password" id="loginPassInput" placeholder="Пароль" required />
+              <button type="button" class="btn-toggle-pass" id="loginPassToggle">Показать</button>
+            </div>
+          </div>
+          <button type="submit" class="submit-btn" id="loginSubmitBtn">Войти</button>
+        </form>
+        <div style="margin-top: 12px; text-align: center;">
+          <button type="button" class="link-btn" id="openRecoveryBtn">Забыли пароль?</button>
+        </div>
+        <div class="auth-footer">
+          <span id="lNoAcc">Нет аккаунта?</span>
+          <button type="button" class="link-btn" id="loginToRegisterBtn">Зарегистрироваться</button>
+        </div>
+      </div>
+
+      <div id="recoveryFormBox" style="display:none;">
+        <h2 id="recTitle">Восстановление входа</h2>
+        <p class="sub" id="recSub">Укажите телефон или логин и день рождения</p>
+        <div class="error-box" id="recErrorBox" style="display:none;"></div>
+        <form id="recoveryForm">
+          <div class="form-group">
+            <input type="text" id="recAccountInput" placeholder="Телефон или логин" required />
+          </div>
+          <div class="form-group">
+            <label id="recBdayLabel">День рождения</label>
+            <input type="date" id="recBirthInput" required />
+          </div>
+          <button type="submit" class="submit-btn" id="recSubmitBtn">Войти</button>
+        </form>
+        <div style="margin-top: 12px; text-align: center;">
+          <button type="button" class="link-btn" id="backToLoginBoxBtn">← Назад ко входу</button>
+        </div>
+      </div>
+    </div>
+    <div style="height: 24px;"></div>
+  </div>
+
+  <div class="auth-screen" id="registerScreen" style="display:none;">
+    <div class="bg-backdrop"></div>
+    <div class="auth-top-bar">
+      <button type="button" class="back-link" id="regBackWelcome">На главную</button>
+      <div class="top-controls">
+        <div class="lang-switch" data-lang-switcher>
+          <button type="button" data-lang="kg">KG</button>
+          <button type="button" data-lang="ru">RU</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <button type="button" class="theme-btn" id="rThemeBtn">Тема</button>
+      </div>
+    </div>
+
+    <div class="auth-card" id="regCard">
+      <h2 id="rTitle" style="margin-bottom:16px;">Регистрация</h2>
+      <div class="error-box" id="regErrorBox" style="display:none;"></div>
+      <form id="regForm">
+        <div class="form-group">
+          <label id="rFioLbl">ФИО:</label>
+          <input type="text" id="regFio" placeholder="Алимова Адина Алимовна" required />
+        </div>
+        <div class="form-group">
+          <label id="rLoginLbl">Логин:</label>
+          <input type="text" id="regLogin" placeholder="alima45" required />
+        </div>
+        <div class="form-group">
+          <label id="rEmailLbl">E-mail:</label>
+          <input type="email" id="regEmail" placeholder="alia1@gmail.com" required />
+        </div>
+        <div class="form-group">
+          <label id="rPhoneLbl">Телефон:</label>
+          <div class="phone-group">
+            <span class="phone-prefix">+996</span>
+            <input type="text" id="regPhone" placeholder="XXXXXXXXX" maxlength="9" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label id="rBdayLbl">Дата рождения:</label>
+          <input type="date" id="regBirthdate" required />
+        </div>
+        <div class="form-group">
+          <label id="rPassLbl">Пароль:</label>
+          <div class="input-row">
+            <input type="password" id="regPassword" required />
+            <button type="button" class="btn-toggle-pass" id="regPassToggle">Показать</button>
+          </div>
+          <div class="strength-meter"><div class="strength-bar" id="strengthBar"></div></div>
+          <div class="strength-text" id="strengthText">Введите пароль</div>
+          <div class="requirements">
+            <div id="reqLen" class="req-item invalid">- Не менее 8 символов</div>
+            <div id="reqLower" class="req-item invalid">- Строчная буква</div>
+            <div id="reqUpper" class="req-item invalid">- Заглавная буква</div>
+            <div id="reqDigit" class="req-item invalid">- Цифра</div>
+            <div id="reqSpec" class="req-item invalid">- Спецсимвол</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label id="rConfirmLbl">Подтверждение пароля:</label>
+          <input type="password" id="regConfirmPassword" required />
+        </div>
+        <div class="rules-checkbox">
+          <input type="checkbox" id="regRules" />
+          <label for="regRules" id="rRulesLbl" style="margin:0; cursor:pointer;">Согласен с правилами</label>
+        </div>
+        <button type="submit" class="submit-btn" id="regSubmitBtn" disabled>Зарегистрироваться</button>
+      </form>
+      <div class="auth-footer">
+        <button type="button" class="link-btn" id="regToLoginBtn">Войти</button>
+      </div>
+    </div>
+    <div style="height: 24px;"></div>
+  </div>
+
+  <div class="app-shell" id="appShell" style="display:none;">
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+        </span>
+        <span>PlanFlow</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li><button type="button" data-nav="tasks" id="navTasks">Задачи</button></li>
+        <li><button type="button" data-nav="projects" id="navProjects">Проекты</button></li>
+        <li><button type="button" data-nav="calendar" id="navCalendar">Календарь</button></li>
+        <li><button type="button" data-nav="admin" id="navAdmin">Админ-панель</button></li>
+        <li><button type="button" data-nav="profile" id="navProfile">Профиль</button></li>
+        <li><button type="button" data-nav="settings" id="navSettings">Настройки</button></li>
+      </ul>
+    </aside>
+
+    <div class="main-content">
+      <header class="header-bar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"></path>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+          </span>
+          <h1 id="appHeaderTitle">PlanFlow — Веб-сервис управления задачами и проектами</h1>
+        </div>
+        <div id="headerRightActions" style="display:flex; align-items:center; gap:10px;">
+          <button type="button" class="btn-primary btn-export-green" id="exportTxtBtn">Экспорт (.txt)</button>
+        </div>
+      </header>
+
+      <main id="appView"></main>
+    </div>
+
+    <button type="button" class="fab-btn" id="fabCreateBtn">+ Создать</button>
+  </div>
+
+  <div class="modal-overlay" id="taskModal">
+    <div class="modal-card">
+      <h3 id="taskModalTitle" style="margin-top:0;">Создать</h3>
+      <form id="taskModalForm">
+        <input type="hidden" id="editTaskId" />
+        <label style="font-size:12px; color:var(--text-muted);" id="mTitleLbl">Название</label>
+        <input type="text" id="mTaskTitle" required />
+
+        <label style="font-size:12px; color:var(--text-muted);" id="mDescLbl">Описание</label>
+        <textarea id="mTaskDesc" rows="2"></textarea>
+
+        <label style="font-size:12px; color:var(--text-muted);" id="mCatLbl">Категория</label>
+        <select id="mTaskCat"></select>
+
+        <label style="font-size:12px; color:var(--text-muted);" id="mPrioLbl">Приоритет</label>
+        <select id="mTaskPrio">
+          <option value="low">Низкий приоритет</option>
+          <option value="medium" selected>Средний приоритет</option>
+          <option value="high">Высокий приоритет</option>
+        </select>
+
+        <label style="font-size:12px; color:var(--text-muted);" id="mDeadlineLbl">Дедлайн:</label>
+        <div style="display:flex; gap:8px;">
+          <input type="date" id="mDeadlineDate" />
+          <select id="mDeadlineHour"></select>
+          <select id="mDeadlineMin"></select>
+        </div>
+        <div id="mDeadlineErr" style="color:#ef4444; font-size:12px; margin-top:4px; display:none;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+          <button type="button" class="link-btn" id="cancelTaskModalBtn">Отмена</button>
+          <button type="submit" class="btn-primary" id="saveTaskModalBtn">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-card" id="detailModalBody"></div>
+  </div>
+
+  <div class="modal-overlay" id="editProjectModal">
+    <div class="modal-card">
+      <h3 id="editProjTitle" style="margin-top:0;">Изменить</h3>
+      <form id="editProjectForm">
+        <input type="hidden" id="oldProjectName" />
+        <input type="text" id="newProjectName" required />
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+          <button type="button" class="emoji-btn" id="cancelEditProjBtn">Отмена</button>
+          <button type="submit" class="btn-primary" id="saveEditProjBtn">Сохранить</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script>
-    const I18N = {
+    const DICT = {
       ru: {
+        title: "Веб-сервис управления задачами и проектами",
+        greeting: "Добро пожаловать!",
+        login: "Войти",
+        register: "Регистрация",
+        loginSub: "Введите логин и пароль для продолжения",
+        loginPh: "Логин",
+        passPh: "Пароль",
+        forgot: "Забыли пароль?",
+        noAcc: "Нет аккаунта?",
+        regLink: "Зарегистрироваться",
+        backWelcome: "← Вернуться на главную",
+        homeBtn: "На главную",
+        recTitle: "Восстановление входа",
+        recSub: "Укажите телефон или логин и день рождения",
+        recAccPh: "Телефон или логин",
+        recBdayLbl: "День рождения",
+        backLogin: "← Назад ко входу",
+        errEmpty: "Заполните все поля!",
+        errInvalid: "Неверный логин или пароль!",
+        recErrNotFound: "Данные не совпадают с данными, указанными при регистрации!",
         tasks: "Задачи",
         projects: "Проекты",
+        calendar: "Календарь",
+        admin: "Админ-панель",
+        profile: "Профиль",
         settings: "Настройки",
-        create: "+ Создать",
-        themeLight: "Тёмная тема",
-        themeDark: "Светлая тема",
         all: "Все",
         active: "Активные",
         completed: "Выполненные",
-        allProjects: "Все проекты",
-        done: "Выполнить",
-        reopen: "Вернуть",
-        del: "Удалить",
-        newTask: "Новая задача",
-        title: "Название",
-        desc: "Описание",
-        project: "Проект",
-        priority: "Приоритет",
-        deadline: "Срок",
-        cancel: "Отмена",
+        overdue: "Просроченные",
+        create: "Создать",
+        editTask: "Редактировать задачу",
+        exportTxt: "Экспорт (.txt)",
         save: "Сохранить",
-        prioLow: "Низкий",
-        prioMedium: "Средний",
-        prioHigh: "Высокий",
-        addProject: "Добавить проект",
-        projectPlaceholder: "Название проекта",
-        emptyTasks: "Задач пока нет. Нажмите «+ Создать».",
-        themeLabel: "Оформление",
-        langLabel: "Язык интерфейса",
-        resetDemo: "Сбросить демо-данные"
+        cancel: "Отмена",
+        projMgmt: "Управление проектами",
+        projDesc: "Добавляйте, изменяйте или удаляйте проекты. При изменении названия проекта все задачи внутри него также обновят категорию.",
+        addProj: "+ Проект",
+        newProjPh: "Название нового проекта...",
+        edit: "Изменить",
+        delete: "Удалить",
+        completeTask: "Выполнить",
+        reopenTask: "Вернуть в работу",
+        openProject: "Открыть проект",
+        noTasks: "Нет задач для отображения.",
+        createdAt: "Создано:",
+        deadline: "Дедлайн:",
+        noDeadline: "Без дедлайна",
+        details: "Подробная информация",
+        titleLbl: "Название",
+        descLbl: "Описание",
+        noDesc: "Нет описания",
+        catLbl: "Категория",
+        prioLbl: "Приоритет",
+        statusLbl: "Статус",
+        statusDone: "Выполнено",
+        statusActive: "Активно",
+        statusWork: "В работе",
+        isOverdue: "(Просрочено)",
+        theme: "Внешний вид",
+        toggleTheme: "Переключить день / ночь",
+        notifications: "Уведомления и звук",
+        deadlineNotif: "Уведомления о дедлайнах",
+        logout: "Выйти из аккаунта",
+        backMain: "Вернуться на главную",
+        saveChanges: "Сохранить изменения",
+        prevMonth: "Предыдущий месяц",
+        nextMonth: "Следующий месяц",
+        prioLow: "Низкий приоритет",
+        prioMed: "Средний приоритет",
+        prioHigh: "Высокий приоритет",
+        fioLbl: "ФИО / Имя",
+        loginLbl: "Логин",
+        passLbl: "Пароль",
+        emailLbl: "Электронная почта (Email)",
+        roleLbl: "Роль",
+        show: "Показать",
+        hide: "Скрыть",
+        sortNewest: "Сортировка: По новизне",
+        sortAlpha: "Сортировка: По буквам (А-Я)",
+        sortPrio: "Сортировка: По приоритету",
+        sortDeadline: "Сортировка: По дедлайну",
+        toastAdded: "Задача успешно создана",
+        toastUpdated: "Задача обновлена",
+        toastDeleted: "Задача удалена",
+        toastToggled: "Статус задачи изменён",
+        toastProjAdded: "Проект добавлен",
+        toastProjUpdated: "Проект переименован, задачи обновлены",
+        toastProjDeleted: "Проект и его задачи удалены",
+        toastProfileSaved: "Профиль успешно сохранён",
+        confirmDelTask: "Удалить задачу?",
+        confirmDelProj: "Вы действительно хотите удалить этот проект? Все задачи внутри него будут удалены!",
+        pastErr: "Нельзя выбрать прошедшее время для дедлайна!",
+        usersCount: "Пользователей",
+        totalTasks: "Всего задач",
+        usersTable: "Пользователи",
+        allTasksTable: "Все задачи (табличный отчёт)",
+        printTable: "Печать / Сохранить таблицу",
+        months: ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"],
+        wd: ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"]
       },
       kg: {
-        tasks: "Тапшырмалар",
+        title: "Милдеттерди жана долбоорлорду башкаруу веб-сервиси",
+        greeting: "Кош келиңиздер!",
+        login: "Кирүү",
+        register: "Катталуу",
+        loginSub: "Улантуу үчүн логин жана сыр сөздү жазыңыз",
+        loginPh: "Логин",
+        passPh: "Сыр сөз",
+        forgot: "Сыр сөздү унуттуңузбу?",
+        noAcc: "Аккаунтуңуз жокпу?",
+        regLink: "Катталуу",
+        backWelcome: "← Башкы бетке кайтуу",
+        homeBtn: "Башкы бетке",
+        recTitle: "Кирүүнү калыбына келтирүү",
+        recSub: "Телефон же логинди жана туулган күндү жазыңыз",
+        recAccPh: "Телефон же логин",
+        recBdayLbl: "Туулган күн",
+        backLogin: "← Кирүүгө кайтуу",
+        errEmpty: "Бардык талааларды толтуруңуз!",
+        errInvalid: "Логин же сыр сөз туура эмес!",
+        recErrNotFound: "Маалыматтар каттоодогу маалыматтарга дал келген жок!",
+        tasks: "Милдеттер",
         projects: "Долбоорлор",
+        calendar: "Календарь",
+        admin: "Админ-панель",
+        profile: "Профиль",
         settings: "Жөндөөлөр",
-        create: "+ Түзүү",
-        themeLight: "Караңгы тема",
-        themeDark: "Жарык тема",
         all: "Баары",
         active: "Активдүү",
         completed: "Аткарылган",
-        allProjects: "Бардык долбоорлор",
-        done: "Аткаруу",
-        reopen: "Кайтаруу",
-        del: "Өчүрүү",
-        newTask: "Жаңы тапшырма",
-        title: "Аталышы",
-        desc: "Сүрөттөмө",
-        project: "Долбоор",
-        priority: "Артыкчылыгы",
-        deadline: "Мөөнөтү",
-        cancel: "Жокко чыгаруу",
+        overdue: "Мөөнөтү өткөн",
+        create: "Түзүү",
+        editTask: "Милдетти өзгөртүү",
+        exportTxt: "Экспорт (.txt)",
         save: "Сактоо",
-        prioLow: "Төмөн",
-        prioMedium: "Орточо",
-        prioHigh: "Жогорку",
-        addProject: "Долбоор кошуу",
-        projectPlaceholder: "Долбоордун аталышы",
-        emptyTasks: "Азырынча тапшырма жок. «+ Түзүү» басыңыз.",
-        themeLabel: "Көрүнүш",
-        langLabel: "Интерфейс тили",
-        resetDemo: "Демо-маалыматты тазалоо"
+        cancel: "Жокко чыгаруу",
+        projMgmt: "Долбоорлорду башкаруу",
+        projDesc: "Долбоорлорду кошуңуз, өзгөртүңүз же өчүрүңүз. Долбоордун аты өзгөрсө, анын ичиндеги бардык милдеттердин категориясы да өзгөрөт.",
+        addProj: "+ Долбоор",
+        newProjPh: "Жаңы долбоордун аталышы...",
+        edit: "Өзгөртүү",
+        delete: "Өчүрүү",
+        completeTask: "Аткаруу",
+        reopenTask: "Ишке кайтаруу",
+        openProject: "Долбоорду ачуу",
+        noTasks: "Көрсөтүү үчүн милдеттер жок.",
+        createdAt: "Түзүлгөн:",
+        deadline: "Мөөнөтү:",
+        noDeadline: "Мөөнөтү жок",
+        details: "Толук маалымат",
+        titleLbl: "Аталышы",
+        descLbl: "Сүрөттөмө",
+        noDesc: "Сүрөттөмөсү жок",
+        catLbl: "Категория",
+        prioLbl: "Артыкчылыгы",
+        statusLbl: "Абалы",
+        statusDone: "Аткарылды",
+        statusActive: "Активдүү",
+        statusWork: "Аткарылууда",
+        isOverdue: "(Мөөнөтү өттү)",
+        theme: "Көрүнүшү",
+        toggleTheme: "Күндүз / Түн которуу",
+        notifications: "Билдирүүлөр жана үн",
+        deadlineNotif: "Мөөнөтү бүтөөр эскертүүлөрү",
+        logout: "Аккаунттан чыгуу",
+        backMain: "Башкы бетке кайтуу",
+        saveChanges: "Өзгөртүүлөрдү сактоо",
+        prevMonth: "Мурунку ай",
+        nextMonth: "Кийинки ай",
+        prioLow: "Төмөн артыкчылык",
+        prioMed: "Орточо артыкчылык",
+        prioHigh: "Жогорку артыкчылык",
+        fioLbl: "Аты-жөнү",
+        loginLbl: "Логин",
+        passLbl: "Сыр сөз",
+        emailLbl: "Электрондук почта (Email)",
+        roleLbl: "Роль",
+        show: "Көрсөтүү",
+        hide: "Жашыруу",
+        sortNewest: "Иргөө: Жаңылыгы боюнча",
+        sortAlpha: "Иргөө: Тамгалар боюнча (А-Я)",
+        sortPrio: "Иргөө: Артыкчылыгы боюнча",
+        sortDeadline: "Иргөө: Мөөнөтү боюнча",
+        toastAdded: "Милдет ийгиликтүү түзүлдү",
+        toastUpdated: "Милдет жаңыртылды",
+        toastDeleted: "Милдет өчүрүлдү",
+        toastToggled: "Милдеттин абалы өзгөрдү",
+        toastProjAdded: "Долбоор кошулду",
+        toastProjUpdated: "Долбоордун аты өзгөрдү, милдеттер жаңыртылды",
+        toastProjDeleted: "Долбоор жана анын милдеттери өчүрүлдү",
+        toastProfileSaved: "Профиль ийгиликтүү сакталды",
+        confirmDelTask: "Милдетти өчүрөсүзбү?",
+        confirmDelProj: "Бул долбоорду чын эле өчүрөсүзбү? Ичиндеги бардык милдеттер өчүрүлөт!",
+        pastErr: "Мөөнөт үчүн өтүп кеткен убакытты тандоого болбойт!",
+        usersCount: "Колдонуучулар",
+        totalTasks: "Бардык милдеттер",
+        usersTable: "Колдонуучулар",
+        allTasksTable: "Бардык милдеттер (таблицалык отчёт)",
+        printTable: "Басып чыгаруу / Таблицаны сактоо",
+        months: ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"],
+        wd: ["Дш","Шш","Шр","Бш","Жм","Иш","Жк"]
       },
       en: {
+        title: "Task and Project Management Web Service",
+        greeting: "Welcome!",
+        login: "Login",
+        register: "Register",
+        loginSub: "Enter your login and password to continue",
+        loginPh: "Login",
+        passPh: "Password",
+        forgot: "Forgot password?",
+        noAcc: "Don’t have an account?",
+        regLink: "Register",
+        backWelcome: "← Back to Welcome",
+        homeBtn: "Home",
+        recTitle: "Login Recovery",
+        recSub: "Enter your phone or login and date of birth",
+        recAccPh: "Phone or login",
+        recBdayLbl: "Date of birth",
+        backLogin: "← Back to Login",
+        errEmpty: "Please fill in all fields!",
+        errInvalid: "Invalid login or password!",
+        recErrNotFound: "Details do not match the registration data!",
         tasks: "Tasks",
         projects: "Projects",
+        calendar: "Calendar",
+        admin: "Admin Panel",
+        profile: "Profile",
         settings: "Settings",
-        create: "+ Create",
-        themeLight: "Dark theme",
-        themeDark: "Light theme",
         all: "All",
         active: "Active",
         completed: "Completed",
-        allProjects: "All projects",
-        done: "Complete",
-        reopen: "Reopen",
-        del: "Delete",
-        newTask: "New task",
-        title: "Title",
-        desc: "Description",
-        project: "Project",
-        priority: "Priority",
-        deadline: "Deadline",
-        cancel: "Cancel",
+        overdue: "Overdue",
+        create: "Create",
+        editTask: "Edit task",
+        exportTxt: "Export (.txt)",
         save: "Save",
-        prioLow: "Low",
-        prioMedium: "Medium",
-        prioHigh: "High",
-        addProject: "Add project",
-        projectPlaceholder: "Project name",
-        emptyTasks: "No tasks yet. Click «+ Create».",
-        themeLabel: "Appearance",
-        langLabel: "Interface language",
-        resetDemo: "Reset demo data"
+        cancel: "Cancel",
+        projMgmt: "Project Management",
+        projDesc: "Add, edit, or delete projects. Renaming a project updates all its tasks automatically.",
+        addProj: "+ Project",
+        newProjPh: "New project name...",
+        edit: "Edit",
+        delete: "Delete",
+        completeTask: "Complete",
+        reopenTask: "Reopen",
+        openProject: "Open project",
+        noTasks: "No tasks to display.",
+        createdAt: "Created:",
+        deadline: "Deadline:",
+        noDeadline: "No deadline",
+        details: "Task Details",
+        titleLbl: "Title",
+        descLbl: "Description",
+        noDesc: "No description",
+        catLbl: "Category",
+        prioLbl: "Priority",
+        statusLbl: "Status",
+        statusDone: "Completed",
+        statusActive: "Active",
+        statusWork: "In progress",
+        isOverdue: "(Overdue)",
+        theme: "Appearance",
+        toggleTheme: "Toggle Day / Night",
+        notifications: "Notifications & Sound",
+        deadlineNotif: "Deadline notifications",
+        logout: "Log out",
+        backMain: "Back to Welcome",
+        saveChanges: "Save changes",
+        prevMonth: "Previous month",
+        nextMonth: "Next month",
+        prioLow: "Low priority",
+        prioMed: "Medium priority",
+        prioHigh: "High priority",
+        fioLbl: "Full Name",
+        loginLbl: "Login",
+        passLbl: "Password",
+        emailLbl: "Email",
+        roleLbl: "Role",
+        show: "Show",
+        hide: "Hide",
+        sortNewest: "Sort: By newest",
+        sortAlpha: "Sort: Alphabetical (A-Z)",
+        sortPrio: "Sort: By priority",
+        sortDeadline: "Sort: By deadline",
+        toastAdded: "Task created successfully",
+        toastUpdated: "Task updated",
+        toastDeleted: "Task deleted",
+        toastToggled: "Task status changed",
+        toastProjAdded: "Project added",
+        toastProjUpdated: "Project renamed and tasks updated",
+        toastProjDeleted: "Project and its tasks deleted",
+        toastProfileSaved: "Profile saved successfully",
+        confirmDelTask: "Delete task?",
+        confirmDelProj: "Are you sure you want to delete this project? All tasks inside it will be deleted!",
+        pastErr: "Cannot select a past time for the deadline!",
+        usersCount: "Users",
+        totalTasks: "Total tasks",
+        usersTable: "Users",
+        allTasksTable: "All tasks (table report)",
+        printTable: "Print / Save table",
+        months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+        wd: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
       }
     };
 
-    const STORAGE_KEY = "planflow_demo_v1";
+    const STORAGE_KEY = "planflow_full_demo_v2";
 
-    const defaultState = {
+    const initialData = {
+      screen: "welcome",
       page: "tasks",
-      filter: "all",
-      projectFilter: "all",
       lang: "ru",
       dark: false,
+      deadlineNotif: true,
+      filter: "all",
+      projectFilter: "all",
+      sort: "newest",
+      calMonth: new Date().getMonth() + 1,
+      calYear: new Date().getFullYear(),
+      currentUser: {
+        id: 1,
+        fio: "Алимова Адина Алимовна",
+        login: "arsni09",
+        email: "arsni09@example.com",
+        phone: "+996700000000",
+        birthdate: "2008-05-15",
+        password: "Password1!",
+        role: "admin"
+      },
+      users: [
+        { id: 1, fio: "Алимова Адина Алимовна", login: "arsni09", email: "arsni09@example.com", phone: "+996700000000", birthdate: "2008-05-15", password: "Password1!", role: "admin" },
+        { id: 2, fio: "Бекзатов Тимур Маратович", login: "timur_dev", email: "timur@example.com", phone: "+996555112233", birthdate: "2007-10-20", password: "Password1!", role: "user" }
+      ],
       projects: ["Учеба", "Работа", "Личное"],
       tasks: [
         {
-          id: 1,
-          title: "Подготовить отчёт по курсовой",
-          desc: "Проверить разделы 1–3 и оформление",
-          project: "Учеба",
+          id: 101,
+          userId: 1,
+          title: "Подготовить отчёт по курсовой работе",
+          description: "Оформить разделы 1–3, таблицы и скриншоты интерфейса PlanFlow",
+          category: "Учеба",
           priority: "high",
-          deadline: "2026-11-30T18:00",
-          done: false
+          status: "pending",
+          createdAt: "2026-11-26 18:30:00",
+          deadline: "2026-12-05 18:00:00"
         },
         {
-          id: 2,
-          title: "Загрузить демо на GitHub Pages",
-          desc: "Проверить ссылку github.io",
-          project: "Работа",
+          id: 102,
+          userId: 1,
+          title: "Проверить работу демо на GitHub Pages",
+          description: "Проверить фильтры, проекты, календарь и переключение языков",
+          category: "Работа",
           priority: "medium",
-          deadline: "",
-          done: false
+          status: "pending",
+          createdAt: "2026-11-26 20:00:00",
+          deadline: "2026-12-02 15:00:00"
         }
       ]
     };
 
-    let state = loadState();
-
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+        if (!raw) return structuredClone(initialData);
+        return { ...structuredClone(initialData), ...JSON.parse(raw) };
       } catch {
-        return structuredClone(defaultState);
+        return structuredClone(initialData);
       }
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    let db = loadState();
+
+    function saveDb() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     }
 
     function t(key) {
-      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.ru[key] || key;
+      return (DICT[db.lang] && DICT[db.lang][key]) || DICT.ru[key] || key;
     }
 
-    function applyTheme() {
-      document.body.classList.toggle("dark", Boolean(state.dark));
-      document.getElementById("themeBtn").textContent = state.dark ? t("themeDark") : t("themeLight");
+    function translateProject(name) {
+      const map = {
+        "Учеба": { ru: "Учеба", kg: "Окуу", en: "Study" },
+        "Окуу": { ru: "Учеба", kg: "Окуу", en: "Study" },
+        "Study": { ru: "Учеба", kg: "Окуу", en: "Study" },
+        "Работа": { ru: "Работа", kg: "Иш", en: "Work" },
+        "Иш": { ru: "Работа", kg: "Иш", en: "Work" },
+        "Work": { ru: "Работа", kg: "Иш", en: "Work" },
+        "Личное": { ru: "Личное", kg: "Жеке", en: "Personal" },
+        "Жеке": { ru: "Личное", kg: "Жеке", en: "Personal" },
+        "Personal": { ru: "Личное", kg: "Жеке", en: "Personal" }
+      };
+      return map[name] ? (map[name][db.lang] || name) : name;
     }
 
-    function applyStaticTexts() {
-      document.documentElement.lang = state.lang === "kg" ? "ky" : state.lang;
-      document.getElementById("langSelect").value = state.lang;
-      document.getElementById("navTasks").textContent = t("tasks");
-      document.getElementById("navProjects").textContent = t("projects");
-      document.getElementById("navSettings").textContent = t("settings");
-      document.getElementById("openCreateBtn").textContent = t("create");
-      document.getElementById("pageTitle").textContent = t(state.page);
-
-      document.getElementById("modalTitle").textContent = t("newTask");
-      document.getElementById("lblTitle").textContent = t("title");
-      document.getElementById("lblDesc").textContent = t("desc");
-      document.getElementById("lblProject").textContent = t("project");
-      document.getElementById("lblPriority").textContent = t("priority");
-      document.getElementById("lblDeadline").textContent = t("deadline");
-      document.getElementById("cancelModalBtn").textContent = t("cancel");
-      document.getElementById("saveTaskBtn").textContent = t("save");
-
-      const prioSel = document.getElementById("taskPriority");
-      prioSel.options[0].text = t("prioLow");
-      prioSel.options[1].text = t("prioMedium");
-      prioSel.options[2].text = t("prioHigh");
-
-      const projSel = document.getElementById("taskProject");
-      projSel.innerHTML = state.projects
-        .map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
-        .join("");
-
-      document.querySelectorAll(".nav-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.page === state.page);
-      });
-
-      applyTheme();
-    }
-
-    function escapeHtml(str) {
-      return String(str)
+    function esc(v) {
+      return String(v ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;");
     }
 
-    function prioLabel(prio) {
-      if (prio === "high") return t("prioHigh");
-      if (prio === "low") return t("prioLow");
-      return t("prioMedium");
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => box.classList.remove("show"), 2600);
     }
 
-    function render() {
-      applyStaticTexts();
-      const container = document.getElementById("appContent");
+    function applyTheme() {
+      document.body.classList.toggle("dark-theme", Boolean(db.dark));
+    }
 
-      if (state.page === "tasks") {
-        renderTasksPage(container);
-      } else if (state.page === "projects") {
-        renderProjectsPage(container);
-      } else {
-        renderSettingsPage(container);
+    function toggleTheme() {
+      db.dark = !db.dark;
+      saveDb();
+      applyTheme();
+    }
+
+    function setLang(lang) {
+      if (DICT[lang]) {
+        db.lang = lang;
+        saveDb();
+        renderAll();
       }
     }
 
-    function renderTasksPage(container) {
-      const filtered = state.tasks.filter((task) => {
-        if (state.filter === "active" && task.done) return false;
-        if (state.filter === "completed" && !task.done) return false;
-        if (state.projectFilter !== "all" && task.project !== state.projectFilter) return false;
+    function nowSql() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+    }
+
+    function isTaskOverdue(task) {
+      return Boolean(task.deadline) && task.status !== "completed" && task.deadline < nowSql();
+    }
+
+    function getScopedTasks() {
+      if (db.projectFilter === "all") return db.tasks;
+      return db.tasks.filter((x) => x.category === db.projectFilter);
+    }
+
+    function getFilteredTasks() {
+      let list = getScopedTasks().filter((task) => {
+        const over = isTaskOverdue(task);
+        const done = task.status === "completed";
+        if (db.filter === "active") return !done && !over;
+        if (db.filter === "completed") return done;
+        if (db.filter === "overdue") return over;
         return true;
       });
+      if (db.sort === "alphabet") {
+        list.sort((a, b) => a.title.localeCompare(b.title, db.lang));
+      } else if (db.sort === "priority") {
+        const rank = { high: 1, medium: 2, low: 3 };
+        list.sort((a, b) => (rank[a.priority] || 2) - (rank[b.priority] || 2));
+      } else if (db.sort === "deadline") {
+        list.sort((a, b) => {
+          if (!a.deadline) return 1;
+          if (!b.deadline) return -1;
+          return a.deadline.localeCompare(b.deadline);
+        });
+      } else {
+        list.sort((a, b) => b.id - a.id);
+      }
+      return list;
+    }
 
-      const projOptions = [`<option value="all">${t("allProjects")}</option>`]
-        .concat(
-          state.projects.map(
-            (p) =>
-              `<option value="${escapeHtml(p)}" ${state.projectFilter === p ? "selected" : ""}>${escapeHtml(p)}</option>`
-          )
-        )
-        .join("");
+    function renderScreens() {
+      applyTheme();
+      document.querySelectorAll("[data-lang-switcher] button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.lang === db.lang);
+      });
+
+      const showWelcome = db.screen === "welcome";
+      const showLogin = db.screen === "login";
+      const showRegister = db.screen === "register";
+      const showApp = db.screen === "app";
+
+      document.getElementById("welcomeScreen").style.display = showWelcome ? "flex" : "none";
+      document.getElementById("loginScreen").style.display = showLogin ? "flex" : "none";
+      document.getElementById("registerScreen").style.display = showRegister ? "flex" : "none";
+      document.getElementById("appShell").style.display = showApp ? "flex" : "none";
+
+      document.getElementById("wGreeting").textContent = t("greeting");
+      document.getElementById("wSubtitle").textContent = t("title");
+      document.getElementById("goLoginBtn").textContent = t("login");
+      document.getElementById("goRegisterBtn").textContent = t("register");
+
+      document.getElementById("loginBackWelcome").textContent = t("backWelcome");
+      document.getElementById("lTitle").textContent = t("login");
+      document.getElementById("lSub").textContent = t("loginSub");
+      document.getElementById("loginInput").placeholder = t("loginPh");
+      document.getElementById("loginPassInput").placeholder = t("passPh");
+      document.getElementById("loginPassToggle").textContent = t("show");
+      document.getElementById("loginSubmitBtn").textContent = t("login");
+      document.getElementById("openRecoveryBtn").textContent = t("forgot");
+      document.getElementById("lNoAcc").textContent = t("noAcc");
+      document.getElementById("loginToRegisterBtn").textContent = t("regLink");
+      document.getElementById("recTitle").textContent = t("recTitle");
+      document.getElementById("recSub").textContent = t("recSub");
+      document.getElementById("recAccountInput").placeholder = t("recAccPh");
+      document.getElementById("recBdayLabel").textContent = t("recBdayLbl");
+      document.getElementById("recSubmitBtn").textContent = t("login");
+      document.getElementById("backToLoginBoxBtn").textContent = t("backLogin");
+
+      document.getElementById("regBackWelcome").textContent = t("homeBtn");
+      document.getElementById("rThemeBtn").textContent = t("theme");
+      document.getElementById("rTitle").textContent = t("register");
+      document.getElementById("regSubmitBtn").textContent = t("register");
+      document.getElementById("regToLoginBtn").textContent = t("login");
+      document.getElementById("regPassToggle").textContent = t("show");
+
+      if (showApp) renderApp();
+    }
+
+    function renderApp() {
+      document.getElementById("navTasks").textContent = t("tasks");
+      document.getElementById("navProjects").textContent = t("projects");
+      document.getElementById("navCalendar").textContent = t("calendar");
+      document.getElementById("navAdmin").textContent = t("admin");
+      document.getElementById("navProfile").textContent = t("profile");
+      document.getElementById("navSettings").textContent = t("settings");
+
+      document.querySelectorAll(".sidebar-menu button").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.nav === db.page);
+      });
+
+      document.getElementById("appHeaderTitle").textContent = `PlanFlow — ${t("title")}`;
+      const exportBtn = document.getElementById("exportTxtBtn");
+      exportBtn.style.display = db.page === "tasks" ? "inline-block" : "none";
+      exportBtn.textContent = t("exportTxt");
+
+      const fab = document.getElementById("fabCreateBtn");
+      fab.style.display = db.page === "tasks" ? "flex" : "none";
+      fab.textContent = `+ ${t("create")}`;
+
+      const view = document.getElementById("appView");
+      if (db.page === "tasks") renderTasksView(view);
+      else if (db.page === "projects") renderProjectsView(view);
+      else if (db.page === "calendar") renderCalendarView(view);
+      else if (db.page === "admin") renderAdminView(view);
+      else if (db.page === "profile") renderProfileView(view);
+      else if (db.page === "settings") renderSettingsView(view);
+    }
+
+    function renderTasksView(container) {
+      const scoped = getScopedTasks();
+      const now = nowSql();
+      const allCount = scoped.length;
+      const activeCount = scoped.filter((x) => x.status !== "completed" && (!x.deadline || x.deadline >= now)).length;
+      const compCount = scoped.filter((x) => x.status === "completed").length;
+      const overCount = scoped.filter((x) => isTaskOverdue(x)).length;
+      const list = getFilteredTasks();
+
+      const bannerHtml = db.projectFilter !== "all"
+        ? `<div style="display:inline-flex; align-items:center; gap:10px; background:rgba(37,99,235,0.1); border:1px solid rgba(37,99,235,0.3); color:var(--primary); padding:6px 12px; border-radius:8px; font-size:13px; font-weight:600; margin-bottom:16px;">
+             <span>${t("catLbl")}: ${esc(translateProject(db.projectFilter))}</span>
+             <button type="button" class="link-btn" id="clearProjFilterBtn">${t("all")}</button>
+           </div>`
+        : "";
 
       container.innerHTML = `
-        <div class="toolbar">
-          <button class="filter-btn ${state.filter === "all" ? "active" : ""}" data-filter="all">${t("all")} (${state.tasks.length})</button>
-          <button class="filter-btn ${state.filter === "active" ? "active" : ""}" data-filter="active">${t("active")} (${state.tasks.filter(x => !x.done).length})</button>
-          <button class="filter-btn ${state.filter === "completed" ? "active" : ""}" data-filter="completed">${t("completed")} (${state.tasks.filter(x => x.done).length})</button>
-          <select id="projectFilterSelect">${projOptions}</select>
+        ${bannerHtml}
+        <div class="controls-bar">
+          <div class="filters">
+            <button type="button" class="filter-pill ${db.filter === "all" ? "active" : ""}" data-f="all">${t("all")} (${allCount})</button>
+            <button type="button" class="filter-pill ${db.filter === "active" ? "active" : ""}" data-f="active">${t("active")} (${activeCount})</button>
+            <button type="button" class="filter-pill ${db.filter === "completed" ? "active" : ""}" data-f="completed">${t("completed")} (${compCount})</button>
+            <button type="button" class="filter-pill ${db.filter === "overdue" ? "active" : ""}" data-f="overdue">${t("overdue")} (${overCount})</button>
+          </div>
+          <select id="sortSelect" style="width:auto; margin:0; padding:6px 12px; font-size:13px;">
+            <option value="newest" ${db.sort === "newest" ? "selected" : ""}>${t("sortNewest")}</option>
+            <option value="alphabet" ${db.sort === "alphabet" ? "selected" : ""}>${t("sortAlpha")}</option>
+            <option value="priority" ${db.sort === "priority" ? "selected" : ""}>${t("sortPrio")}</option>
+            <option value="deadline" ${db.sort === "deadline" ? "selected" : ""}>${t("sortDeadline")}</option>
+          </select>
         </div>
-        <div class="grid" id="tasksGrid"></div>
+        <div class="tasks-grid" id="tasksGrid"></div>
       `;
 
-      container.querySelectorAll(".filter-btn").forEach((b) => {
-        b.addEventListener("click", () => {
-          state.filter = b.dataset.filter;
-          saveState();
-          render();
+      const clearBtn = document.getElementById("clearProjFilterBtn");
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          db.projectFilter = "all";
+          saveDb();
+          renderApp();
+        });
+      }
+
+      container.querySelectorAll(".filter-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          db.filter = btn.dataset.f;
+          saveDb();
+          renderApp();
         });
       });
 
-      document.getElementById("projectFilterSelect").addEventListener("change", (e) => {
-        state.projectFilter = e.target.value;
-        saveState();
-        render();
+      document.getElementById("sortSelect").addEventListener("change", (e) => {
+        db.sort = e.target.value;
+        saveDb();
+        renderApp();
       });
 
       const grid = document.getElementById("tasksGrid");
-      if (!filtered.length) {
-        grid.innerHTML = `<p class="meta">${t("emptyTasks")}</p>`;
+      if (!list.length) {
+        grid.innerHTML = `<p style="color:var(--text-muted);">${t("noTasks")}</p>`;
         return;
       }
 
-      grid.innerHTML = filtered
-        .map(
-          (task) => `
-          <div class="card">
-            <div class="card-top">
-              <div class="task-title ${task.done ? "done" : ""}">${escapeHtml(task.title)}</div>
-              <span class="badge prio-${escapeHtml(task.priority)}">${prioLabel(task.priority)}</span>
+      grid.innerHTML = list.map((task) => {
+        const over = isTaskOverdue(task);
+        const done = task.status === "completed";
+        const prioMap = {
+          low: { text: t("prioLow"), cls: "prio-low" },
+          medium: { text: t("prioMed"), cls: "prio-medium" },
+          high: { text: t("prioHigh"), cls: "prio-high" }
+        };
+        const prio = prioMap[task.priority] || prioMap.medium;
+        const deadlineStr = task.deadline
+          ? `${t("deadline")} ${esc(task.deadline.slice(0, 16).replace("T", " "))}${over ? ` <b>${t("isOverdue")}</b>` : ""}`
+          : t("noDeadline");
+
+        return `
+          <div class="task-card ${done ? "completed" : (over ? "is-overdue" : "")}" data-detail-id="${task.id}">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+                <span class="badge">${esc(translateProject(task.category))}</span>
+                <span class="prio-badge ${prio.cls}">${esc(prio.text)}</span>
+              </div>
+              <h3 style="margin:0 0 8px; font-size:16px; ${done ? "text-decoration:line-through; color:var(--text-muted);" : ""}">${esc(task.title)}</h3>
+              ${task.description ? `<p style="font-size:13px; color:var(--text-muted); margin:0 0 10px;">${esc(task.description)}</p>` : ""}
+              ${task.createdAt ? `<div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">${t("createdAt")} ${esc(task.createdAt)}</div>` : ""}
+              <div style="font-size:12px; color:${over ? "#ef4444" : "var(--text-muted)"};">${deadlineStr}</div>
             </div>
-            ${task.desc ? `<p style="font-size:14px;color:var(--muted)">${escapeHtml(task.desc)}</p>` : ""} <div class="meta"> <span class="badge">${escapeHtml(task.project)}</span> ${task.deadline ? `<span>${escapeHtml(task.deadline.replace("T", " "))}</span>` : ""}
-            </div>
-            <div class="card-actions">
-              <button class="btn btn-ghost toggle-btn" data-id="${task.id}">${task.done ? t("reopen") : t("done")}</button>
-              <button class="btn btn-danger del-btn" data-id="${task.id}">${t("del")}</button>
+            <div class="emoji-actions" onclick="event.stopPropagation();">
+              <button type="button" class="emoji-btn ${done ? "btn-reopen" : "btn-done"} ${over ? "disabled" : ""}" data-toggle="${task.id}">${done ? t("reopenTask") : t("completeTask")}</button>
+              <button type="button" class="emoji-btn btn-edit ${over ? "disabled" : ""}" data-edit="${task.id}">${t("edit")}</button>
+              <button type="button" class="emoji-btn btn-delete" data-del="${task.id}">${t("delete")}</button>
             </div>
           </div>
-        `
-        )
-        .join("");
+        `;
+      }).join("");
 
-      grid.querySelectorAll(".toggle-btn").forEach((btn) => {
+      grid.querySelectorAll(".task-card").forEach((card) => {
+        card.addEventListener("click", () => openDetailModal(Number(card.dataset.detailId)));
+      });
+      grid.querySelectorAll("[data-toggle]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const item = state.tasks.find((x) => x.id === Number(btn.dataset.id));
-          if (item) {
-            item.done = !item.done;
-            saveState();
-            render();
+          const id = Number(btn.dataset.toggle);
+          const item = db.tasks.find((x) => x.id === id);
+          if (item && !isTaskOverdue(item)) {
+            item.status = item.status === "completed" ? "pending" : "completed";
+            saveDb();
+            showToast(t("toastToggled"));
+            renderApp();
           }
         });
       });
-
-      grid.querySelectorAll(".del-btn").forEach((btn) => {
+      grid.querySelectorAll("[data-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => openEditTaskModal(Number(btn.dataset.edit)));
+      });
+      grid.querySelectorAll("[data-del]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          state.tasks = state.tasks.filter((x) => x.id !== Number(btn.dataset.id));
-          saveState();
-          render();
+          if (!confirm(t("confirmDelTask"))) return;
+          const id = Number(btn.dataset.del);
+          db.tasks = db.tasks.filter((x) => x.id !== id);
+          saveDb();
+          showToast(t("toastDeleted"));
+          renderApp();
         });
       });
     }
 
-    function renderProjectsPage(container) {
+    function renderProjectsView(container) {
       container.innerHTML = `
-        <form class="toolbar" id="addProjectForm">
-          <input type="text" id="newProjectInput" placeholder="${t("projectPlaceholder")}" required />
-          <button type="submit" class="btn">${t("addProject")}</button>
+        <h2 style="margin-top:0;">${t("projMgmt")}</h2>
+        <p style="color:var(--text-muted);">${t("projDesc")}</p>
+        <form id="addProjectForm" style="display:flex; gap:10px; max-width:420px; margin-bottom:20px;">
+          <input type="text" id="newProjectInput" placeholder="${t("newProjPh")}" required style="margin:0;" />
+          <button type="submit" class="btn-primary" style="white-space:nowrap;">${t("addProj")}</button>
         </form>
-        <div class="grid">
-          ${state.projects
-            .map((p) => {
-              const count = state.tasks.filter((x) => x.project === p).length;
-              return `
-                <div class="card">
-                  <div class="task-title">${escapeHtml(p)}</div>
-                  <div class="meta">${t("tasks")}: ${count}</div>
-                </div>
-              `;
-            })
-            .join("")}
+        <div style="display:flex; gap:15px; flex-wrap:wrap;">
+          ${db.projects.map((proj) => `
+            <div style="background:var(--card-bg); border:1px solid var(--border-color); padding:20px; border-radius:12px; width:260px; display:flex; flex-direction:column; justify-content:space-between;">
+              <h3 style="margin:0;">${esc(translateProject(proj))}</h3>
+              <div style="display:flex; gap:6px; margin-top:15px; align-items:center; flex-wrap:wrap;">
+                <button type="button" class="btn-open-project" data-open-proj="${esc(proj)}">${t("openProject")}</button>
+                <button type="button" class="emoji-btn btn-edit" data-edit-proj="${esc(proj)}">${t("edit")}</button>
+                <button type="button" class="emoji-btn btn-delete" data-del-proj="${esc(proj)}">${t("delete")}</button>
+              </div>
+            </div>
+          `).join("")}
         </div>
       `;
 
       document.getElementById("addProjectForm").addEventListener("submit", (e) => {
         e.preventDefault();
-        const input = document.getElementById("newProjectInput");
-        const name = input.value.trim();
-        if (name && !state.projects.includes(name)) {
-          state.projects.push(name);
-          saveState();
-          render();
+        const val = document.getElementById("newProjectInput").value.trim();
+        if (val && !db.projects.includes(val)) {
+          db.projects.push(val);
+          saveDb();
+          showToast(t("toastProjAdded"));
+          renderApp();
         }
+      });
+
+      container.querySelectorAll("[data-open-proj]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          db.projectFilter = btn.dataset.openProj;
+          db.page = "tasks";
+          saveDb();
+          renderApp();
+        });
+      });
+
+      container.querySelectorAll("[data-edit-proj]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("editProjTitle").textContent = t("edit");
+          document.getElementById("oldProjectName").value = btn.dataset.editProj;
+          document.getElementById("newProjectName").value = btn.dataset.editProj;
+          document.getElementById("editProjectModal").classList.add("open");
+        });
+      });
+
+      container.querySelectorAll("[data-del-proj]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!confirm(t("confirmDelProj"))) return;
+          const name = btn.dataset.delProj;
+          db.projects = db.projects.filter((p) => p !== name);
+          db.tasks = db.tasks.filter((x) => x.category !== name);
+          if (db.projectFilter === name) db.projectFilter = "all";
+          saveDb();
+          showToast(t("toastProjDeleted"));
+          renderApp();
+        });
       });
     }
 
-    function renderSettingsPage(container) {
+    function renderCalendarView(container) {
+      const m = db.calMonth;
+      const y = db.calYear;
+      const prevM = m === 1 ? 12 : m - 1;
+      const prevY = m === 1 ? y - 1 : y;
+      const nextM = m === 12 ? 1 : m + 1;
+      const nextY = m === 12 ? y + 1 : y;
+
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const firstJsDay = new Date(y, m - 1, 1).getDay();
+      const offset = firstJsDay === 0 ? 6 : firstJsDay - 1;
+      const monthName = DICT[db.lang].months[m - 1] || "";
+
+      let cellsHtml = "";
+      for (let i = 0; i < offset; i++) {
+        cellsHtml += `<div class="cal-cell" style="opacity:0.2;"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const prefix = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const dayTasks = db.tasks.filter((x) => x.deadline && x.deadline.startsWith(prefix));
+        const tags = dayTasks.map((x) => `<span class="cal-task-tag" data-detail-id="${x.id}">• ${esc(x.title)}</span>`).join("");
+        cellsHtml += `<div class="cal-cell"><strong>${d}</strong>${tags}</div>`;
+      }
+
       container.innerHTML = `
-        <div class="settings-box">
-          <div class="settings-row">
-            <span>${t("langLabel")}</span>
-            <select id="settingsLang">
-              <option value="ru" ${state.lang === "ru" ? "selected" : ""}>Русский (RU)</option>
-              <option value="kg" ${state.lang === "kg" ? "selected" : ""}>Кыргызча (KG)</option>
-              <option value="en" ${state.lang === "en" ? "selected" : ""}>English (EN)</option>
-            </select>
-          </div>
-          <div class="settings-row">
-            <span>${t("themeLabel")}</span>
-            <button class="btn btn-ghost" id="settingsThemeBtn" type="button">
-              ${state.dark ? t("themeDark") : t("themeLight")}
-            </button>
-          </div>
-          <div class="settings-row">
-            <button class="btn btn-danger" id="resetBtn" type="button">${t("resetDemo")}</button>
+        <h2 style="margin-top:0;">${t("calendar")}</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:15px 0; gap:10px;">
+          <button type="button" class="btn-primary" id="prevMonthBtn">${t("prevMonth")}</button>
+          <h3 style="margin:0;">${esc(monthName)} ${y}</h3>
+          <button type="button" class="btn-primary" id="nextMonthBtn">${t("nextMonth")}</button>
+        </div>
+        <div style="background:var(--card-bg); border:1px solid var(--border-color); padding:20px; border-radius:12px;">
+          <div class="calendar-grid">
+            ${DICT[db.lang].wd.map((w) => `<div class="cal-day-header">${w}</div>`).join("")}
+            ${cellsHtml}
           </div>
         </div>
       `;
 
-      document.getElementById("settingsLang").addEventListener("change", (e) => {
-        state.lang = e.target.value;
-        saveState();
-        render();
+      document.getElementById("prevMonthBtn").addEventListener("click", () => {
+        db.calMonth = prevM;
+        db.calYear = prevY;
+        saveDb();
+        renderApp();
       });
-
-      document.getElementById("settingsThemeBtn").addEventListener("click", () => {
-        state.dark = !state.dark;
-        saveState();
-        render();
+      document.getElementById("nextMonthBtn").addEventListener("click", () => {
+        db.calMonth = nextM;
+        db.calYear = nextY;
+        saveDb();
+        renderApp();
       });
-
-      document.getElementById("resetBtn").addEventListener("click", () => {
-        state = structuredClone(defaultState);
-        saveState();
-        render();
+      container.querySelectorAll("[data-detail-id]").forEach((el) => {
+        el.addEventListener("click", () => openDetailModal(Number(el.dataset.detailId)));
       });
     }
 
-    document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.page = btn.dataset.page;
-        saveState();
-        render();
+    function renderAdminView(container) {
+      const doneCount = db.tasks.filter((x) => x.status === "completed").length;
+      const overCount = db.tasks.filter((x) => isTaskOverdue(x)).length;
+
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 style="margin:0 0 4px;">${t("admin")}</h2>
+          </div>
+          <button type="button" class="btn-primary" onclick="window.print()">${t("printTable")}</button>
+        </div>
+        <div class="admin-stats-grid">
+          <div class="admin-stat-card">
+            <div style="font-size:12px; color:var(--text-muted);">${t("usersCount")}</div>
+            <div style="font-size:24px; font-weight:700;">${db.users.length}</div>
+          </div>
+          <div class="admin-stat-card">
+            <div style="font-size:12px; color:var(--text-muted);">${t("totalTasks")}</div>
+            <div style="font-size:24px; font-weight:700;">${db.tasks.length}</div>
+          </div>
+          <div class="admin-stat-card">
+            <div style="font-size:12px; color:var(--text-muted);">${t("completed")}</div>
+            <div style="font-size:24px; font-weight:700;">${doneCount}</div>
+          </div>
+          <div class="admin-stat-card">
+            <div style="font-size:12px; color:var(--text-muted);">${t("overdue")}</div>
+            <div style="font-size:24px; font-weight:700;">${overCount}</div>
+          </div>
+        </div>
+        <div class="admin-section">
+          <h3 style="margin-top:0;">${t("usersTable")}</h3>
+          <table class="admin-table">
+            <thead>
+              <tr><th>№</th><th>ID</th><th>${t("fioLbl")}</th><th>${t("loginLbl")}</th><th>Email</th><th>${t("roleLbl")}</th></tr>
+            </thead>
+            <tbody>
+              ${db.users.map((u, i) => `
+                <tr><td>${i + 1}</td><td>${u.id}</td><td>${esc(u.fio)}</td><td>${esc(u.login)}</td><td>${esc(u.email)}</td><td>${esc(u.role || "user")}</td></tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="admin-section">
+          <h3 style="margin-top:0;">${t("allTasksTable")}</h3>
+          <table class="admin-table">
+            <thead>
+              <tr><th>№</th><th>${t("titleLbl")}</th><th>${t("catLbl")}</th><th>${t("statusLbl")}</th><th>${t("deadline")}</th></tr>
+            </thead>
+            <tbody>
+              ${db.tasks.map((x, i) => {
+                const st = x.status === "completed" ? t("statusDone") : (isTaskOverdue(x) ? t("overdue") : t("statusWork"));
+                return `<tr><td>${i + 1}</td><td>${esc(x.title)}</td><td>${esc(translateProject(x.category))}</td><td>${esc(st)}</td><td>${esc(x.deadline || "—")}</td></tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderProfileView(container) {
+      const u = db.currentUser;
+      const dots = "•".repeat(Math.max(6, String(u.password || "").length));
+      container.innerHTML = `
+        <h2 style="margin-top:0;">${t("profile")}</h2>
+        <div style="background:var(--card-bg); border:1px solid var(--border-color); padding:25px; border-radius:12px; max-width:420px;">
+          <form id="profileForm">
+            <label style="font-size:13px; color:var(--text-muted);">${t("fioLbl")}</label>
+            <input type="text" id="profFio" value="${esc(u.fio)}" required style="margin-bottom:12px;" />
+
+            <label style="font-size:13px; color:var(--text-muted);">${t("loginLbl")}</label>
+            <input type="text" value="${esc(u.login)}" readonly style="margin-bottom:12px; opacity:0.8; background:var(--bg-app);" />
+
+            <label style="font-size:13px; color:var(--text-muted);">${t("passLbl")}</label>
+            <div style="display:flex; gap:6px; margin-bottom:12px;">
+              <input type="text" id="profPass" value="${dots}" readonly style="margin:0; flex:1; opacity:0.8; background:var(--bg-app);" />
+              <button type="button" class="emoji-btn" id="profPassToggleBtn">${t("show")}</button>
+            </div>
+
+            <label style="font-size:13px; color:var(--text-muted);">${t("emailLbl")}</label>
+            <input type="email" id="profEmail" value="${esc(u.email)}" required style="margin-bottom:14px;" />
+
+            <button type="submit" class="btn-primary" style="width:100%;">${t("saveChanges")}</button>
+          </form>
+          <button type="button" class="welcome-return-btn" id="profBackWelcome">${t("backMain")}</button>
+          <button type="button" id="profLogoutBtn" style="background:none; border:none; color:#ef4444; font-weight:600; display:block; width:100%; text-align:center; margin-top:14px; cursor:pointer;">${t("logout")}</button>
+        </div>
+      `;
+
+      let revealed = false;
+      document.getElementById("profPassToggleBtn").addEventListener("click", () => {
+        const inp = document.getElementById("profPass");
+        const btn = document.getElementById("profPassToggleBtn");
+        revealed = !revealed;
+        inp.value = revealed ? (u.password || "") : dots;
+        btn.textContent = revealed ? t("hide") : t("show");
       });
+
+      document.getElementById("profileForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        u.fio = document.getElementById("profFio").value.trim();
+        u.email = document.getElementById("profEmail").value.trim();
+        saveDb();
+        showToast(t("toastProfileSaved"));
+      });
+
+      document.getElementById("profBackWelcome").addEventListener("click", () => {
+        db.screen = "welcome";
+        saveDb();
+        renderScreens();
+      });
+
+      document.getElementById("profLogoutBtn").addEventListener("click", () => {
+        db.screen = "login";
+        saveDb();
+        renderScreens();
+      });
+    }
+
+    function renderSettingsView(container) {
+      container.innerHTML = `
+        <h2 style="margin-top:0;">${t("settings")}</h2>
+        <div style="background:var(--card-bg); border:1px solid var(--border-color); padding:20px; border-radius:12px; max-width:400px;">
+          <h3 style="margin-top:0;">${t("theme")}</h3>
+          <button type="button" class="btn-primary" id="sThemeBtn">${t("toggleTheme")}</button>
+
+          <h3 style="margin-top:20px;">Язык / Тил / Language</h3>
+          <div class="lang-switch" data-lang-switcher>
+            <button type="button" data-lang="kg" class="${db.lang === "kg" ? "active" : ""}">KG</button>
+            <button type="button" data-lang="ru" class="${db.lang === "ru" ? "active" : ""}">RU</button>
+            <button type="button" data-lang="en" class="${db.lang === "en" ? "active" : ""}">EN</button>
+          </div>
+
+          <h3 style="margin-top:20px;">${t("notifications")}</h3>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" id="sNotifChk" ${db.deadlineNotif ? "checked" : ""} style="width:auto; margin:0;" />
+            <span>${t("deadlineNotif")}</span>
+          </label>
+        </div>
+      `;
+
+      document.getElementById("sThemeBtn").addEventListener("click", toggleTheme);
+      container.querySelectorAll("[data-lang-switcher] button").forEach((b) => {
+        b.addEventListener("click", () => setLang(b.dataset.lang));
+      });
+      document.getElementById("sNotifChk").addEventListener("change", (e) => {
+        db.deadlineNotif = e.target.checked;
+        saveDb();
+      });
+    }
+
+    function fillDateTimeOptions() {
+      const hSel = document.getElementById("mDeadlineHour");
+      const mSel = document.getElementById("mDeadlineMin");
+      hSel.innerHTML = Array.from({ length: 24 }, (_, i) => {
+        const v = String(i).padStart(2, "0");
+        return `<option value="${v}">${v}</option>`;
+      }).join("");
+      mSel.innerHTML = Array.from({ length: 60 }, (_, i) => {
+        const v = String(i).padStart(2, "0");
+        return `<option value="${v}">${v}</option>`;
+      }).join("");
+    }
+
+    function openCreateTaskModal() {
+      fillDateTimeOptions();
+      document.getElementById("editTaskId").value = "";
+      document.getElementById("taskModalTitle").textContent = t("create");
+      document.getElementById("mTitleLbl").textContent = t("titleLbl");
+      document.getElementById("mDescLbl").textContent = t("descLbl");
+      document.getElementById("mCatLbl").textContent = t("catLbl");
+      document.getElementById("mPrioLbl").textContent = t("prioLbl");
+      document.getElementById("mDeadlineLbl").textContent = t("deadline");
+      document.getElementById("cancelTaskModalBtn").textContent = t("cancel");
+      document.getElementById("saveTaskModalBtn").textContent = t("save");
+
+      const catSel = document.getElementById("mTaskCat");
+      const defaultCat = db.projectFilter !== "all" ? db.projectFilter : (db.projects[0] || "Учеба");
+      catSel.innerHTML = db.projects.map((p) => `<option value="${esc(p)}" ${p === defaultCat ? "selected" : ""}>${esc(translateProject(p))}</option>`).join("");
+
+      const prioSel = document.getElementById("mTaskPrio");
+      prioSel.options[0].text = t("prioLow");
+      prioSel.options[1].text = t("prioMed");
+      prioSel.options[2].text = t("prioHigh");
+      prioSel.value = "medium";
+
+      document.getElementById("mTaskTitle").value = "";
+      document.getElementById("mTaskDesc").value = "";
+
+      const now = new Date();
+      now.setHours(now.getHours() + 1);
+      const pad = (n) => String(n).padStart(2, "0");
+      document.getElementById("mDeadlineDate").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      document.getElementById("mDeadlineHour").value = pad(now.getHours());
+      document.getElementById("mDeadlineMin").value = pad(now.getMinutes());
+      document.getElementById("mDeadlineErr").style.display = "none";
+
+      document.getElementById("taskModal").classList.add("open");
+    }
+
+    function openEditTaskModal(id) {
+      const task = db.tasks.find((x) => x.id === id);
+      if (!task || isTaskOverdue(task)) return;
+      openCreateTaskModal();
+      document.getElementById("editTaskId").value = String(task.id);
+      document.getElementById("taskModalTitle").textContent = t("editTask");
+      document.getElementById("mTaskTitle").value = task.title;
+      document.getElementById("mTaskDesc").value = task.description || "";
+      document.getElementById("mTaskCat").value = task.category || db.projects[0] || "Учеба";
+      document.getElementById("mTaskPrio").value = task.priority || "medium";
+      if (task.deadline) {
+        const [dPart, tPart] = task.deadline.split(" ");
+        document.getElementById("mDeadlineDate").value = dPart;
+        if (tPart) {
+          const [hh, mm] = tPart.split(":");
+          document.getElementById("mDeadlineHour").value = hh || "12";
+          document.getElementById("mDeadlineMin").value = mm || "00";
+        }
+      }
+    }
+
+    function openDetailModal(id) {
+      const task = db.tasks.find((x) => x.id === id);
+      if (!task) return;
+      const prioText = task.priority === "high" ? t("prioHigh") : (task.priority === "low" ? t("prioLow") : t("prioMed"));
+      const stText = task.status === "completed" ? t("statusDone") : (isTaskOverdue(task) ? t("overdue") : t("statusActive"));
+      document.getElementById("detailModalBody").innerHTML = `
+        <h3 style="margin-top:0;">${t("details")}</h3>
+        <p><b>${t("titleLbl")}:</b> ${esc(task.title)}</p>
+        <p><b>${t("descLbl")}:</b> ${esc(task.description || t("noDesc"))}</p>
+        <p><b>${t("catLbl")}:</b> ${esc(translateProject(task.category))}</p>
+        <p><b>${t("prioLbl")}:</b> ${esc(prioText)}</p>
+        <p><b>${t("statusLbl")}:</b> ${esc(stText)}</p>
+        ${task.createdAt ? `<p><b>${t("createdAt")}</b> ${esc(task.createdAt)}</p>` : ""}
+        <p><b>${t("deadline")}</b> ${esc(task.deadline || t("noDeadline"))}</p>
+        <div style="text-align:right; margin-top:18px;">
+          <button type="button" class="btn-primary" id="closeDetailBtn">${t("cancel")}</button>
+        </div>
+      `;
+      document.getElementById("detailModal").classList.add("open");
+      document.getElementById("closeDetailBtn").addEventListener("click", () => {
+        document.getElementById("detailModal").classList.remove("open");
+      });
+    }
+
+    document.querySelectorAll("[data-lang-switcher] button").forEach((btn) => {
+      btn.addEventListener("click", () => setLang(btn.dataset.lang));
+    });
+    ["wThemeBtn", "lThemeBtn", "rThemeBtn"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", toggleTheme);
     });
 
-    document.getElementById("langSelect").addEventListener("change", (e) => {
-      state.lang = e.target.value;
-      saveState();
-      render();
+    document.getElementById("goLoginBtn").addEventListener("click", () => {
+      db.screen = "login";
+      saveDb();
+      renderScreens();
+    });
+    document.getElementById("goRegisterBtn").addEventListener("click", () => {
+      db.screen = "register";
+      saveDb();
+      renderScreens();
+    });
+    document.getElementById("loginBackWelcome").addEventListener("click", () => {
+      db.screen = "welcome";
+      saveDb();
+      renderScreens();
+    });
+    document.getElementById("regBackWelcome").addEventListener("click", () => {
+      db.screen = "welcome";
+      saveDb();
+      renderScreens();
+    });
+    document.getElementById("loginToRegisterBtn").addEventListener("click", () => {
+      db.screen = "register";
+      saveDb();
+      renderScreens();
+    });
+    document.getElementById("regToLoginBtn").addEventListener("click", () => {
+      db.screen = "login";
+      saveDb();
+      renderScreens();
     });
 
-    document.getElementById("themeBtn").addEventListener("click", () => {
-      state.dark = !state.dark;
-      saveState();
-      render();
+    document.getElementById("openRecoveryBtn").addEventListener("click", () => {
+      document.getElementById("loginFormBox").style.display = "none";
+      document.getElementById("recoveryFormBox").style.display = "block";
+    });
+    document.getElementById("backToLoginBoxBtn").addEventListener("click", () => {
+      document.getElementById("recoveryFormBox").style.display = "none";
+      document.getElementById("loginFormBox").style.display = "block";
     });
 
-    const modal = document.getElementById("taskModal");
-    document.getElementById("openCreateBtn").addEventListener("click", () => {
-      document.getElementById("taskForm").reset();
-      applyStaticTexts();
-      modal.classList.add("open");
+    document.getElementById("loginPassToggle").addEventListener("click", () => {
+      const inp = document.getElementById("loginPassInput");
+      const btn = document.getElementById("loginPassToggle");
+      const isPwd = inp.type === "password";
+      inp.type = isPwd ? "text" : "password";
+      btn.textContent = isPwd ? t("hide") : t("show");
     });
 
-    document.getElementById("cancelModalBtn").addEventListener("click", () => {
-      modal.classList.remove("open");
-    });
-
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) modal.classList.remove("open");
-    });
-
-    document.getElementById("taskForm").addEventListener("submit", (e) => {
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const title = document.getElementById("taskTitle").value.trim();
-      if (!title) return;
-
-      state.tasks.unshift({
-        id: Date.now(),
-        title,
-        desc: document.getElementById("taskDesc").value.trim(),
-        project: document.getElementById("taskProject").value || state.projects[0] || "Учеба",
-        priority: document.getElementById("taskPriority").value,
-        deadline: document.getElementById("taskDeadline").value,
-        done: false
-      });
-
-      saveState();
-      modal.classList.remove("open");
-      state.page = "tasks";
-      render();
+      const lVal = document.getElementById("loginInput").value.trim();
+      const pVal = document.getElementById("loginPassInput").value;
+      const errBox = document.getElementById("loginErrorBox");
+      if (!lVal || !pVal) {
+        errBox.textContent = t("errEmpty");
+        errBox.style.display = "block";
+        return;
+      }
+      const found = db.users.find((u) => u.login === lVal && u.password === pVal);
+      if (!found) {
+        errBox.textContent = t("errInvalid");
+        errBox.style.display = "block";
+        return;
+      }
+      errBox.style.display = "none";
+      db.currentUser = found;
+      db.screen = "app";
+      db.page = "tasks";
+      saveDb();
+      renderScreens();
     });
 
-    render();
+    document.getElementById("recoveryForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const acc = document.getElementById("recAccountInput").value.trim();
+      const bday = document.getElementById("recBirthInput").value.trim();
+      const errBox = document.getElementById("recErrorBox");
+      const found = db.users.find((u) => (u.login === acc || u.phone === acc || u.phone === "+996" + acc.replace(/\D/g, "")) && u.birthdate === bday);
+      if (!found) {
+        errBox.textContent = t("recErrNotFound");
+        errBox.style.display = "block";
+        return;
+      }
+      errBox.style.display = "none";
+      db.currentUser = found;
+      db.screen = "app";
+      db.page = "tasks";
+      saveDb();
+      renderScreens();
+    });
+
+    function validateReg() {
+      const fio = document.getElementById("regFio").value.trim();
+      const login = document.getElementById("regLogin").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+      const bday = document.getElementById("regBirthdate").value;
+      const pass = document.getElementById("regPassword").value;
+      const conf = document.getElementById("regConfirmPassword").value;
+      const rules = document.getElementById("regRules").checked;
+
+      const okFio = /^[А-ЯЁA-Z][а-яёa-z]+\s[А-ЯЁA-Z][а-яёa-z]+(\s[А-ЯЁA-Z][а-яёa-z]+)?$/.test(fio);
+      const okLogin = /^[a-zA-Z][a-zA-Z0-9_]{3,15}$/.test(login);
+      const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      const okPhone = phone === "" || /^\d{9}$/.test(phone);
+      const okBday = bday !== "";
+
+      const c1 = pass.length >= 8;
+      const c2 = /[a-zа-я]/.test(pass);
+      const c3 = /[A-ZА-Я]/.test(pass);
+      const c4 = /\d/.test(pass);
+      const c5 = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pass);
+      const score = [c1, c2, c3, c4, c5].filter(Boolean).length;
+
+      document.getElementById("reqLen").className = "req-item " + (c1 ? "valid" : "invalid");
+      document.getElementById("reqLower").className = "req-item " + (c2 ? "valid" : "invalid");
+      document.getElementById("reqUpper").className = "req-item " + (c3 ? "valid" : "invalid");
+      document.getElementById("reqDigit").className = "req-item " + (c4 ? "valid" : "invalid");
+      document.getElementById("reqSpec").className = "req-item " + (c5 ? "valid" : "invalid");
+
+      const bar = document.getElementById("strengthBar");
+      const stTxt = document.getElementById("strengthText");
+      if (score <= 2) { bar.style.width = "33%"; bar.style.background = "#ef4444"; stTxt.textContent = "Слабый"; }
+      else if (score <= 4) { bar.style.width = "66%"; bar.style.background = "#f59e0b"; stTxt.textContent = "Средний"; }
+      else { bar.style.width = "100%"; bar.style.background = "#16a34a"; stTxt.textContent = "Очень надежный"; }
+
+      const okPass = score === 5;
+      const okConf = conf.length > 0 && conf === pass;
+      document.getElementById("regSubmitBtn").disabled = !(okFio && okLogin && okEmail && okPhone && okBday && okPass && okConf && rules);
+    }
+
+    ["regFio", "regLogin", "regEmail", "regPhone", "regBirthdate", "regPassword", "regConfirmPassword", "regRules"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", validateReg);
+      document.getElementById(id).addEventListener("change", validateReg);
+    });
+
+    document.getElementById("regPassToggle").addEventListener("click", () => {
+      const inp = document.getElementById("regPassword");
+      const btn = document.getElementById("regPassToggle");
+      const isPwd = inp.type === "password";
+      inp.type = isPwd ? "text" : "password";
+      btn.textContent = isPwd ? t("hide") : t("show");
+    });
+
+    document.getElementById("regForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const newUser = {
+        id: Date.now(),
+        fio: document.getElementById("regFio").value.trim(),
+        login: document.getElementById("regLogin").value.trim(),
+        email: document.getElementById("regEmail").value.trim(),
+        phone: "+996" + document.getElementById("regPhone").value.trim(),
+        birthdate: document.getElementById("regBirthdate").value,
+        password: document.getElementById("regPassword").value,
+        role: "user"
+      };
+      db.users.push(newUser);
+      db.currentUser = newUser;
+      db.screen = "app";
+      db.page = "tasks";
+      saveDb();
+      renderScreens();
+    });
+
+    document.querySelectorAll(".sidebar-menu button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        db.page = btn.dataset.nav;
+        saveDb();
+        renderApp();
+      });
+    });
+
+    document.getElementById("fabCreateBtn").addEventListener("click", openCreateTaskModal);
+    document.getElementById("cancelTaskModalBtn").addEventListener("click", () => {
+      document.getElementById("taskModal").classList.remove("open");
+    });
+
+    document.getElementById("taskModalForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("mTaskTitle").value.trim();
+      if (!title) return;
+      const dVal = document.getElementById("mDeadlineDate").value;
+      const hVal = document.getElementById("mDeadlineHour").value;
+      const mVal = document.getElementById("mDeadlineMin").value;
+      const deadlineStr = dVal ? `${dVal} ${hVal}:${mVal}:00` : null;
+
+      if (deadlineStr && deadlineStr <= nowSql()) {
+        const err = document.getElementById("mDeadlineErr");
+        err.textContent = t("pastErr");
+        err.style.display = "block";
+        return;
+      }
+
+      const editId = document.getElementById("editTaskId").value;
+      if (editId) {
+        const item = db.tasks.find((x) => x.id === Number(editId));
+        if (item) {
+          item.title = title;
+          item.description = document.getElementById("mTaskDesc").value.trim();
+          item.category = document.getElementById("mTaskCat").value;
+          item.priority = document.getElementById("mTaskPrio").value;
+          item.deadline = deadlineStr;
+        }
+        showToast(t("toastUpdated"));
+      } else {
+        db.tasks.unshift({
+          id: Date.now(),
+          userId: db.currentUser.id,
+          title,
+          description: document.getElementById("mTaskDesc").value.trim(),
+          category: document.getElementById("mTaskCat").value,
+          priority: document.getElementById("mTaskPrio").value,
+          status: "pending",
+          createdAt: nowSql(),
+          deadline: deadlineStr
+        });
+        showToast(t("toastAdded"));
+      }
+
+      saveDb();
+      document.getElementById("taskModal").classList.remove("open");
+      renderApp();
+    });
+
+    document.getElementById("editProjectForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const oldName = document.getElementById("oldProjectName").value;
+      const newName = document.getElementById("newProjectName").value.trim();
+      if (!newName) return;
+      const idx = db.projects.indexOf(oldName);
+      if (idx !== -1) {
+        db.projects[idx] = newName;
+        db.tasks.forEach((x) => {
+          if (x.category === oldName) x.category = newName;
+        });
+        if (db.projectFilter === oldName) db.projectFilter = newName;
+        saveDb();
+        showToast(t("toastProjUpdated"));
+      }
+      document.getElementById("editProjectModal").classList.remove("open");
+      renderApp();
+    });
+
+    document.getElementById("cancelEditProjBtn").addEventListener("click", () => {
+      document.getElementById("editProjectModal").classList.remove("open");
+    });
+
+    document.getElementById("exportTxtBtn").addEventListener("click", () => {
+      const lines = [
+        "PLANFLOW — EXPORT (.TXT)",
+        `${t("fioLbl")}: ${db.currentUser.fio}`,
+        `${t("totalTasks")}: ${db.tasks.length}`,
+        "----------------------------------------"
+      ];
+      db.tasks.forEach((x, idx) => {
+        lines.push(`${idx + 1}. ${x.title}`);
+        lines.push(`   ${t("catLbl")}: ${translateProject(x.category)}`);
+        lines.push(`   ${t("prioLbl")}: ${x.priority}`);
+        lines.push(`   ${t("statusLbl")}: ${x.status}`);
+        lines.push(`   ${t("deadline")} ${x.deadline || t("noDeadline")}`);
+      });
+      const blob = new Blob([lines.join("\r\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `planflow_tasks_${db.lang}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function renderAll() {
+      renderScreens();
+    }
+
+    renderAll();
   </script>
 </body>
 </html>
