@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlanFlow — Управление задачами и проектами</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f8;
+      --text: #161b26;
+      --muted: #5c667a;
+      --border: #dce2ee;
+      --accent: #3b6ef6;
+      --accent-hover: #2957d8;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --warn: #d97706;
+    }
+
+    body.dark {
+      --bg: #0f141f;
+      --surface: #171f2e;
+      --surface-2: #202b3f;
+      --text: #eef2ff;
+      --muted: #9aa6be;
+      --border: #2a3750;
+      --accent: #5b86ff;
+      --accent-hover: #4472f5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    .sidebar {
+      width: 240px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      padding: 6px 10px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+      color: var(--accent);
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-2);
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select, input, textarea, button {
+      font-family: inherit;
+    }
+
+    select, input[type="text"], input[type="datetime-local"], textarea {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .content {
+      padding: 24px;
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .filter-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .task-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .task-title.done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-2);
+    }
+
+    .prio-high { color: var(--danger); }
+    .prio-medium { color: var(--warn); }
+    .prio-low { color: var(--ok); }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-actions button {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal label {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .settings-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      body {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        flex-direction: row;
+        align-items: center;
+        overflow-x: auto;
+      }
+      .brand {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding: 6px 10px;
+      }
+      .nav-btn {
+        width: auto;
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">PlanFlow</div>
+    <button class="nav-btn active" data-page="tasks" id="navTasks">Задачи</button>
+    <button class="nav-btn" data-page="projects" id="navProjects">Проекты</button>
+    <button class="nav-btn" data-page="settings" id="navSettings">Настройки</button>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="pageTitle">Задачи</div>
+      <div class="topbar-actions">
+        <select id="langSelect" aria-label="Language">
+          <option value="ru">RU</option>
+          <option value="kg">KG</option>
+          <option value="en">EN</option>
+        </select>
+        <button class="btn btn-ghost" id="themeBtn" type="button">Тема</button>
+        <button class="btn" id="openCreateBtn" type="button">+ Создать</button>
+      </div>
+    </header>
+
+    <main class="content" id="appContent"></main>
+  </div>
+
+  <div class="modal-backdrop" id="taskModal">
+    <form class="modal" id="taskForm">
+      <h3 id="modalTitle">Новая задача</h3>
+      <label>
+        <span id="lblTitle">Название</span>
+        <input type="text" id="taskTitle" required />
+      </label>
+      <label>
+        <span id="lblDesc">Описание</span>
+        <textarea id="taskDesc" rows="3"></textarea>
+      </label>
+      <label>
+        <span id="lblProject">Проект</span>
+        <select id="taskProject"></select>
+      </label>
+      <label>
+        <span id="lblPriority">Приоритет</span>
+        <select id="taskPriority">
+          <option value="low">Низкий</option>
+          <option value="medium" selected>Средний</option>
+          <option value="high">Высокий</option>
+        </select>
+      </label>
+      <label>
+        <span id="lblDeadline">Срок</span>
+        <input type="datetime-local" id="taskDeadline" />
+      </label>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="cancelModalBtn">Отмена</button>
+        <button type="submit" class="btn" id="saveTaskBtn">Сохранить</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const I18N = {
+      ru: {
+        tasks: "Задачи",
+        projects: "Проекты",
+        settings: "Настройки",
+        create: "+ Создать",
+        themeLight: "Тёмная тема",
+        themeDark: "Светлая тема",
+        all: "Все",
+        active: "Активные",
+        completed: "Выполненные",
+        allProjects: "Все проекты",
+        done: "Выполнить",
+        reopen: "Вернуть",
+        del: "Удалить",
+        newTask: "Новая задача",
+        title: "Название",
+        desc: "Описание",
+        project: "Проект",
+        priority: "Приоритет",
+        deadline: "Срок",
+        cancel: "Отмена",
+        save: "Сохранить",
+        prioLow: "Низкий",
+        prioMedium: "Средний",
+        prioHigh: "Высокий",
+        addProject: "Добавить проект",
+        projectPlaceholder: "Название проекта",
+        emptyTasks: "Задач пока нет. Нажмите «+ Создать».",
+        themeLabel: "Оформление",
+        langLabel: "Язык интерфейса",
+        resetDemo: "Сбросить демо-данные"
+      },
+      kg: {
+        tasks: "Тапшырмалар",
+        projects: "Долбоорлор",
+        settings: "Жөндөөлөр",
+        create: "+ Түзүү",
+        themeLight: "Караңгы тема",
+        themeDark: "Жарык тема",
+        all: "Баары",
+        active: "Активдүү",
+        completed: "Аткарылган",
+        allProjects: "Бардык долбоорлор",
+        done: "Аткаруу",
+        reopen: "Кайтаруу",
+        del: "Өчүрүү",
+        newTask: "Жаңы тапшырма",
+        title: "Аталышы",
+        desc: "Сүрөттөмө",
+        project: "Долбоор",
+        priority: "Артыкчылыгы",
+        deadline: "Мөөнөтү",
+        cancel: "Жокко чыгаруу",
+        save: "Сактоо",
+        prioLow: "Төмөн",
+        prioMedium: "Орточо",
+        prioHigh: "Жогорку",
+        addProject: "Долбоор кошуу",
+        projectPlaceholder: "Долбоордун аталышы",
+        emptyTasks: "Азырынча тапшырма жок. «+ Түзүү» басыңыз.",
+        themeLabel: "Көрүнүш",
+        langLabel: "Интерфейс тили",
+        resetDemo: "Демо-маалыматты тазалоо"
+      },
+      en: {
+        tasks: "Tasks",
+        projects: "Projects",
+        settings: "Settings",
+        create: "+ Create",
+        themeLight: "Dark theme",
+        themeDark: "Light theme",
+        all: "All",
+        active: "Active",
+        completed: "Completed",
+        allProjects: "All projects",
+        done: "Complete",
+        reopen: "Reopen",
+        del: "Delete",
+        newTask: "New task",
+        title: "Title",
+        desc: "Description",
+        project: "Project",
+        priority: "Priority",
+        deadline: "Deadline",
+        cancel: "Cancel",
+        save: "Save",
+        prioLow: "Low",
+        prioMedium: "Medium",
+        prioHigh: "High",
+        addProject: "Add project",
+        projectPlaceholder: "Project name",
+        emptyTasks: "No tasks yet. Click «+ Create».",
+        themeLabel: "Appearance",
+        langLabel: "Interface language",
+        resetDemo: "Reset demo data"
+      }
+    };
+
+    const STORAGE_KEY = "planflow_demo_v1";
+
+    const defaultState = {
+      page: "tasks",
+      filter: "all",
+      projectFilter: "all",
+      lang: "ru",
+      dark: false,
+      projects: ["Учеба", "Работа", "Личное"],
+      tasks: [
+        {
+          id: 1,
+          title: "Подготовить отчёт по курсовой",
+          desc: "Проверить разделы 1–3 и оформление",
+          project: "Учеба",
+          priority: "high",
+          deadline: "2026-11-30T18:00",
+          done: false
+        },
+        {
+          id: 2,
+          title: "Загрузить демо на GitHub Pages",
+          desc: "Проверить ссылку github.io",
+          project: "Работа",
+          priority: "medium",
+          deadline: "",
+          done: false
+        }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.ru[key] || key;
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("dark", Boolean(state.dark));
+      document.getElementById("themeBtn").textContent = state.dark ? t("themeDark") : t("themeLight");
+    }
+
+    function applyStaticTexts() {
+      document.documentElement.lang = state.lang === "kg" ? "ky" : state.lang;
+      document.getElementById("langSelect").value = state.lang;
+      document.getElementById("navTasks").textContent = t("tasks");
+      document.getElementById("navProjects").textContent = t("projects");
+      document.getElementById("navSettings").textContent = t("settings");
+      document.getElementById("openCreateBtn").textContent = t("create");
+      document.getElementById("pageTitle").textContent = t(state.page);
+
+      document.getElementById("modalTitle").textContent = t("newTask");
+      document.getElementById("lblTitle").textContent = t("title");
+      document.getElementById("lblDesc").textContent = t("desc");
+      document.getElementById("lblProject").textContent = t("project");
+      document.getElementById("lblPriority").textContent = t("priority");
+      document.getElementById("lblDeadline").textContent = t("deadline");
+      document.getElementById("cancelModalBtn").textContent = t("cancel");
+      document.getElementById("saveTaskBtn").textContent = t("save");
+
+      const prioSel = document.getElementById("taskPriority");
+      prioSel.options[0].text = t("prioLow");
+      prioSel.options[1].text = t("prioMedium");
+      prioSel.options[2].text = t("prioHigh");
+
+      const projSel = document.getElementById("taskProject");
+      projSel.innerHTML = state.projects
+        .map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
+        .join("");
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.page === state.page);
+      });
+
+      applyTheme();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function prioLabel(prio) {
+      if (prio === "high") return t("prioHigh");
+      if (prio === "low") return t("prioLow");
+      return t("prioMedium");
+    }
+
+    function render() {
+      applyStaticTexts();
+      const container = document.getElementById("appContent");
+
+      if (state.page === "tasks") {
+        renderTasksPage(container);
+      } else if (state.page === "projects") {
+        renderProjectsPage(container);
+      } else {
+        renderSettingsPage(container);
+      }
+    }
+
+    function renderTasksPage(container) {
+      const filtered = state.tasks.filter((task) => {
+        if (state.filter === "active" && task.done) return false;
+        if (state.filter === "completed" && !task.done) return false;
+        if (state.projectFilter !== "all" && task.project !== state.projectFilter) return false;
+        return true;
+      });
+
+      const projOptions = [`<option value="all">${t("allProjects")}</option>`]
+        .concat(
+          state.projects.map(
+            (p) =>
+              `<option value="${escapeHtml(p)}" ${state.projectFilter === p ? "selected" : ""}>${escapeHtml(p)}</option>`
+          )
+        )
+        .join("");
+
+      container.innerHTML = `
+        <div class="toolbar">
+          <button class="filter-btn ${state.filter === "all" ? "active" : ""}" data-filter="all">${t("all")} (${state.tasks.length})</button>
+          <button class="filter-btn ${state.filter === "active" ? "active" : ""}" data-filter="active">${t("active")} (${state.tasks.filter(x => !x.done).length})</button>
+          <button class="filter-btn ${state.filter === "completed" ? "active" : ""}" data-filter="completed">${t("completed")} (${state.tasks.filter(x => x.done).length})</button>
+          <select id="projectFilterSelect">${projOptions}</select>
+        </div>
+        <div class="grid" id="tasksGrid"></div>
+      `;
+
+      container.querySelectorAll(".filter-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.filter = b.dataset.filter;
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById("projectFilterSelect").addEventListener("change", (e) => {
+        state.projectFilter = e.target.value;
+        saveState();
+        render();
+      });
+
+      const grid = document.getElementById("tasksGrid");
+      if (!filtered.length) {
+        grid.innerHTML = `<p class="meta">${t("emptyTasks")}</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map(
+          (task) => `
+          <div class="card">
+            <div class="card-top">
+              <div class="task-title ${task.done ? "done" : ""}">${escapeHtml(task.title)}</div>
+              <span class="badge prio-${escapeHtml(task.priority)}">${prioLabel(task.priority)}</span>
+            </div>
+            ${task.desc ? `<p style="font-size:14px;color:var(--muted)">${escapeHtml(task.desc)}</p>` : ""} <div class="meta"> <span class="badge">${escapeHtml(task.project)}</span> ${task.deadline ? `<span>${escapeHtml(task.deadline.replace("T", " "))}</span>` : ""}
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-ghost toggle-btn" data-id="${task.id}">${task.done ? t("reopen") : t("done")}</button>
+              <button class="btn btn-danger del-btn" data-id="${task.id}">${t("del")}</button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      grid.querySelectorAll(".toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = state.tasks.find((x) => x.id === Number(btn.dataset.id));
+          if (item) {
+            item.done = !item.done;
+            saveState();
+            render();
+          }
+        });
+      });
+
+      grid.querySelectorAll(".del-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.tasks = state.tasks.filter((x) => x.id !== Number(btn.dataset.id));
+          saveState();
+          render();
+        });
+      });
+    }
+
+    function renderProjectsPage(container) {
+      container.innerHTML = `
+        <form class="toolbar" id="addProjectForm">
+          <input type="text" id="newProjectInput" placeholder="${t("projectPlaceholder")}" required />
+          <button type="submit" class="btn">${t("addProject")}</button>
+        </form>
+        <div class="grid">
+          ${state.projects
+            .map((p) => {
+              const count = state.tasks.filter((x) => x.project === p).length;
+              return `
+                <div class="card">
+                  <div class="task-title">${escapeHtml(p)}</div>
+                  <div class="meta">${t("tasks")}: ${count}</div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+
+      document.getElementById("addProjectForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("newProjectInput");
+        const name = input.value.trim();
+        if (name && !state.projects.includes(name)) {
+          state.projects.push(name);
+          saveState();
+          render();
+        }
+      });
+    }
+
+    function renderSettingsPage(container) {
+      container.innerHTML = `
+        <div class="settings-box">
+          <div class="settings-row">
+            <span>${t("langLabel")}</span>
+            <select id="settingsLang">
+              <option value="ru" ${state.lang === "ru" ? "selected" : ""}>Русский (RU)</option>
+              <option value="kg" ${state.lang === "kg" ? "selected" : ""}>Кыргызча (KG)</option>
+              <option value="en" ${state.lang === "en" ? "selected" : ""}>English (EN)</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <span>${t("themeLabel")}</span>
+            <button class="btn btn-ghost" id="settingsThemeBtn" type="button">
+              ${state.dark ? t("themeDark") : t("themeLight")}
+            </button>
+          </div>
+          <div class="settings-row">
+            <button class="btn btn-danger" id="resetBtn" type="button">${t("resetDemo")}</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("settingsLang").addEventListener("change", (e) => {
+        state.lang = e.target.value;
+        saveState();
+        render();
+      });
+
+      document.getElementById("settingsThemeBtn").addEventListener("click", () => {
+        state.dark = !state.dark;
+        saveState();
+        render();
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        state = structuredClone(defaultState);
+        saveState();
+        render();
+      });
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.page = btn.dataset.page;
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById("langSelect").addEventListener("change", (e) => {
+      state.lang = e.target.value;
+      saveState();
+      render();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.dark = !state.dark;
+      saveState();
+      render();
+    });
+
+    const modal = document.getElementById("taskModal");
+    document.getElementById("openCreateBtn").addEventListener("click", () => {
+      document.getElementById("taskForm").reset();
+      applyStaticTexts();
+      modal.classList.add("open");
+    });
+
+    document.getElementById("cancelModalBtn").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("open");
+    });
+
+    document.getElementById("taskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("taskTitle").value.trim();
+      if (!title) return;
+
+      state.tasks.unshift({
+        id: Date.now(),
+        title,
+        desc: document.getElementById("taskDesc").value.trim(),
+        project: document.getElementById("taskProject").value || state.projects[0] || "Учеба",
+        priority: document.getElementById("taskPriority").value,
+        deadline: document.getElementById("taskDeadline").value,
+        done: false
+      });
+
+      saveState();
+      modal.classList.remove("open");
+      state.page = "tasks";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
